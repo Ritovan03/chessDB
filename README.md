@@ -33,3 +33,13 @@ The [research and architecture document](LichessDB_Research_and_Architecture.pdf
 8. Store a secondary index in encoded games and compare indexed lookups with full scans.
 
 Start with one game per row. Chunking is reserved for payloads that outgrow a single game.
+
+## Development checks
+
+Run `node scripts/verify-scaffold.mjs` from a Git checkout to verify that the scaffold's top-level directories have tracked files and that tracked `.gitkeep` files are empty. The check runs offline with Node.js and Git.
+
+For failed GitHub Actions checks on a pull request, the repo includes the [OpenAI `gh-fix-ci` skill](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci). Its log inspection requires Python and an authenticated GitHub CLI.
+
+Use `$impeccable` for UI design, accessibility reviews, and visual polish. The repo includes the standalone Codex skill. [Impeccable source](https://github.com/pbakaus/impeccable/tree/98b3a9d307d5e2477bac5fba66b557c8728bf3ad/.agents/skills/impeccable)
+
+Use `$ponytail` for focused implementation and refactoring across the frontend and backend. [Ponytail source](https://github.com/DietrichGebert/ponytail/tree/c01848810e995f356b91dfcf5d1d24fa8c5dda67/skills/ponytail)
