@@ -20,11 +20,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Use Node 22.18 and npm with a committed lockfile, strict TypeScript, ESM and a private root package. Add the web workspace at phase 11.
-- [ ] Keep the engine and CLI under the existing root source tree. Pin chess.js 1.4.0 for the proposed vectors. Add other libraries when their phase needs them.
-- [ ] Wire npm scripts for build, typecheck, test, verify:scaffold and verify. Reuse the existing scaffold script. Add a Vitest smoke test that parses runtime defaults and refuses invalid settings.
-- [ ] Use a temporary data directory per test. Ignore local data, tokens and generated reports. Only commit small, synthetic fixtures.
-- [ ] Run npm ci and npm run verify in GitHub Actions on pull requests. Use the same commands locally. Set the default test path to offline mode.
+- [x] Use Node 22.18 and npm with a lockfile, strict TypeScript, ESM and a private root package. Add the web workspace at phase 11.
+- [x] Keep the engine and CLI under the existing root source tree. Pin chess.js 1.4.0 for the proposed vectors. Add other libraries when their phase needs them.
+- [x] Wire npm scripts for build, typecheck, test, verify:scaffold and verify. Reuse the existing scaffold script. Add a Vitest smoke test that parses runtime defaults and refuses invalid settings.
+- [x] Use in-memory fixtures for the current tests. Use temporary directories once tests need disk-backed storage. Ignore local data, tokens and generated reports.
+- [x] Run npm ci and npm run verify in GitHub Actions on pull requests. Use the same commands locally. Set the default test path to offline mode.
 
 ## Worked case
 

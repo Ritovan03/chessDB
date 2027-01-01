@@ -2,7 +2,7 @@
 
 LichessDB is a proposed Node.js and TypeScript database that stores records in legal chess move sequences. PGN carries those moves between the application and Lichess. SQL runs locally, and the moves alone must be sufficient to discover, classify, decode, and validate records after PGN headers and comments are stripped.
 
-The [research and architecture document](LichessDB_Research_and_Architecture.pdf) describes the design. This repository currently contains the project scaffold.
+The [research and architecture document](LichessDB_Research_and_Architecture.pdf) describes the design. The repository implements the shared engine and storage contracts and [typed row serialization](docs/protocol/row-payload.md).
 
 ## Repository layout
 
@@ -36,7 +36,7 @@ The [research and architecture document](LichessDB_Research_and_Architecture.pdf
 
 ## Development checks
 
-Run `npm ci` from the repository root to install the locked development dependencies and activate Husky.
+Use Node.js 22.18.0 and npm. Run `npm ci` from the repository root to install locked dependencies and activate Husky, then `npm run verify` to check the scaffold, types, offline tests and build. Run `npm run verify:serialization` to check the fixed byte vectors, field spans and seeded round trips independently.
 
 ### Commits and pull requests
 

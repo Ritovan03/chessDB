@@ -4,7 +4,7 @@
 
 ## Offline checks by feature
 
-Only `node scripts/verify-scaffold.mjs` exists today. The names below are planned npm commands. Implement each with its feature and include it in `npm run verify`. Reuse the same tests for focused and aggregate runs.
+`verify:scaffold` and `verify:serialization` are available. The aggregate `npm run verify` includes the scaffold check and runs the same serialization tests through `npm test`. Add the remaining focused commands with their features.
 
 | Planned script | Pass condition |
 |---|---|
