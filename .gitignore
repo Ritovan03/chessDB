@@ -1,9 +1,18 @@
+# Dependencies and build outputs, including the future web workspace
 node_modules/
-/dist/
-/coverage/
+dist/
+coverage/
+.vite/
 *.tsbuildinfo
 *.log
 
+# Local verification and browser reports
+playwright-report/
+test-results/
+/benchmarks/results/
+
+# Local database, cache and credentials
+/data/
 .env
 .env.*
 !.env.example
