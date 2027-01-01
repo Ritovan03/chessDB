@@ -36,6 +36,21 @@ The [research and architecture document](LichessDB_Research_and_Architecture.pdf
 
 ## Development checks
 
+Run `npm ci` from the repository root to install the locked development dependencies and activate Husky.
+
+### Commits and pull requests
+
+Use `type(scope): short description` for commit subjects and PR titles. The scope is optional and uses lowercase letters or digits with optional hyphens or slashes. Add `!` before the colon for a breaking change. Keep the subject or title to 72 characters.
+
+Use one of `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, or `revert`.
+
+- Commit subject example: `docs(plan): describe page rollover`
+- PR title example: `feat(codec): encode several records per game`
+
+Husky checks the first line of the commit message. GitHub Actions checks PR titles when a PR opens, changes, or receives a push. To make the title check a merge requirement, require **Validate PR title** in the branch rules.
+
+Use `$commit` for [local commits](.agents/skills/commit/SKILL.md) and `$commit-and-open-pr` when you want to [open a pull request](.agents/skills/commit-and-open-pr/SKILL.md).
+
 Run `node scripts/verify-scaffold.mjs` from a Git checkout to verify that the scaffold's top-level directories have tracked files and that tracked `.gitkeep` files are empty. The check runs offline with Node.js and Git.
 
 For failed GitHub Actions checks on a pull request, the repo includes the [OpenAI `gh-fix-ci` skill](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci). Its log inspection requires Python and an authenticated GitHub CLI.
