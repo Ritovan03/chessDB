@@ -8,10 +8,21 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepare": "husky",
+    "sql": "node dist/cli/sql.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify:scaffold": "node scripts/verify-scaffold.mjs",
-    "verify:serialization": "vitest run tests/unit/records",
+    "verify:serialization": "vitest run tests/unit/records/bytes.test.ts tests/unit/records/row.test.ts",
+    "verify:bits": "vitest run tests/unit/codec/bitstream.test.ts",
+    "verify:codec": "vitest run tests/unit/codec",
+    "verify:legality": "vitest run tests/unit/codec/moves.test.ts",
+    "verify:pgn": "vitest run tests/integration/pgn",
+    "verify:metadata": "npm run verify:pgn",
+    "verify:protocol": "vitest run tests/unit/records/framing.test.ts",
+    "verify:pages": "npm run verify:rebuild",
+    "verify:rebuild": "vitest run tests/integration/discovery",
+    "verify:sql": "vitest run tests/unit/catalog tests/unit/sql tests/e2e/sql",
+    "verify:versions": "vitest run tests/e2e/sql tests/unit/sql/engine.test.ts",
     "verify": "npm run verify:scaffold && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
@@ -22,6 +33,7 @@
     "vitest": "3.2.6"
   },
   "dependencies": {
-    "chess.js": "1.4.0"
+    "chess.js": "1.4.0",
+    "node-sql-parser": "5.3.8"
   }
 }

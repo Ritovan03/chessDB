@@ -4,7 +4,7 @@
 
 ## Offline checks by feature
 
-`verify:scaffold` and `verify:serialization` are available. The aggregate `npm run verify` includes the scaffold check and runs the same serialization tests through `npm test`. Add the remaining focused commands with their features.
+Focused checks are available through `verify:versions`. The aggregate `npm run verify` runs the scaffold check and the same feature tests through `npm test`. Add the remaining focused commands with their features.
 
 | Planned script | Pass condition |
 |---|---|

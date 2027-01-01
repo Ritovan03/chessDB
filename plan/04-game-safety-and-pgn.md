@@ -20,13 +20,13 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Start from standard chess and retain the entire game history. Simulate and undo each legal move. Keep it only if chess.js 1.4.0 reports the result as nonterminal.
-- [ ] Try the lowest matching index first. If a branch fails, restore board history, cursor and trace together. Try remaining congruent indices in ascending order within the protocol budget.
-- [ ] Write SAN with correct disambiguation, promotions, check suffixes, move numbers and unfinished result *. Use generic matching tags when emitting a full PGN.
-- [ ] Parse the mainline again in a fresh chess instance. Reconstruct candidates from the initial board and compare bytes. Reject variant or position overrides and illegal movetext.
-- [ ] Report a capacity error with ply count and consumed bits when search is exhausted. Discard partial games.
-- [ ] Resume at any verified boundary, including after White gives check. Replay the full earlier history. Treat its endpoint as the undo limit. Count earlier plies against the page ceiling.
-- [ ] Replace the final result marker when rendering a longer mainline. Reparse the complete candidate, verify prefix identity and emit exactly one terminal `*`.
+- [x] Start from standard chess and retain the entire game history. Simulate and undo each legal move. Keep it only if chess.js 1.4.0 reports the result as nonterminal.
+- [x] Try the lowest matching index first. If a branch fails, restore board history, cursor and trace together. Try remaining congruent indices in ascending order within the protocol budget.
+- [x] Write SAN with correct disambiguation, promotions, check suffixes, move numbers and unfinished result *. Use generic matching tags when emitting a full PGN.
+- [x] Parse the mainline again in a fresh chess instance. Reconstruct candidates from the initial board and compare bytes. Reject variant or position overrides and illegal movetext.
+- [x] Report a capacity error with ply count and consumed bits when search is exhausted. Discard partial games.
+- [x] Resume at any verified boundary, including after White gives check. Replay the full earlier history. Treat its endpoint as the undo limit. Count earlier plies against the page ceiling.
+- [x] Replace the final result marker when rendering a longer mainline. Reparse the complete candidate, verify prefix identity and emit exactly one terminal `*`.
 
 ## Worked case
 

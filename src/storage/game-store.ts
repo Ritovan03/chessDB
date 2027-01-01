@@ -13,7 +13,8 @@ export type PageWrite = Readonly<{ key: PageKey; pgn: string }>
 
 export interface LocalPageStore extends GameStore {
   /** Replace the expected tail and/or create consecutive successors atomically. */
-  // A stale revision or definite storage failure rejects before publication; use WRITE_UNCERTAIN otherwise.
+  // Validation, stale revision and definite storage failures reject before publication.
+  // Use WRITE_UNCERTAIN if publication may have happened.
   commit(expectedTail: StoredGame | null, pages: readonly PageWrite[]): Promise<readonly GameReference[]>
 }
 

@@ -1,60 +1,104 @@
 # LichessDB
 
-LichessDB is a proposed Node.js and TypeScript database that stores records in legal chess move sequences. PGN carries those moves between the application and Lichess. SQL runs locally, and the moves alone must be sufficient to discover, classify, decode, and validate records after PGN headers and comments are stripped.
+A SQL database that keeps your rows in legal chess games. Creating `users (id, name, age)` takes 87 moves and ends with `44. c4`. Eleven bytes of `HELLO WORLD` take 56 plies. That is the storage engine.
 
-The [research and architecture document](LichessDB_Research_and_Architecture.pdf) describes the design. The repository implements the shared engine and storage contracts and [typed row serialization](docs/protocol/row-payload.md).
+It is a slow database that checks its work. A bad checksum, an illegal move, or a torn-off suffix is an error. The engine will not hand you an older row and call it current. Use made-up data. A person who can edit the folder can delete a game.
 
-## Repository layout
+SQLite stores this table in a few pages. LichessDB stores it as a game, and then, when the board runs out, as another game.
 
-| Path | Planned responsibility |
+| | SQLite | LichessDB |
+| --- | --- | --- |
+| Where a row lives | a page in a file | a span of plies in a PGN |
+| `CREATE TABLE` | one write | 87 plies |
+| One `INSERT` | microseconds | about 47 plies, sometimes in check, sometimes after a promotion |
+| `SELECT` | whatever index you built | replay every move, then play none |
+| `UPDATE` / `DELETE` | rewrite the row | append another version, or a tombstone, and keep the old moves |
+| Full | a bigger file | a fresh board, linked by the previous checksum |
+| Crash | a journal | one writer, and a lock you may clear only after that process is gone |
+
+The figures are the [table 42 replay](plan/examples/table-pages.md). `SELECT` is the fast path, which here means it consumes zero turns.
+
+```text
+Table 42     Page 1, one continuous game              Page 2, fresh board
+             CREATE → INSERT → INSERT → INSERT   →    UPDATE → DELETE
+Plies        1–87     88–134   135–182  183–239       1–62     63–83
+```
+
+## Run a statement
+
+Node.js 22.18.0. One statement per invocation. The directory fills up with games.
+
+```sh
+npm ci
+npm run build
+npm run sql -- --data-dir data/demo "CREATE TABLE users (id INT PRIMARY KEY, name TEXT, age INT)"
+npm run sql -- --data-dir data/demo "INSERT INTO users VALUES (1, 'Ritovan', 21)"
+npm run sql -- --data-dir data/demo "SELECT name FROM users WHERE age = 21"
+```
+
+`LICHESSDB_DATA_DIR` is the default when you skip `--data-dir`. Success prints one JSON object. The sample script is [examples/sql/users.sql](examples/sql/users.sql). Types, quoting, and the version a result points at are in [local SQL](docs/sql/local-sql.md).
+
+| Statement | Accepted form |
 | --- | --- |
-| `src/cli/` | Local entry point for submitting SQL and running demos. |
-| `src/sql/` | Parse and validate the supported SQL subset, then execute statements against decoded records. |
-| `src/catalog/` | Manage table IDs and schemas, apply catalog events, and rebuild the catalog from discovered records. |
-| `src/records/` | Serialize typed values, frame and compress payloads, reassemble chunks, and resolve row versions and tombstones. |
-| `src/codec/` | Pack bits, order legal moves deterministically, handle game termination, and build or replay PGN. This layer works locally with bytes and PGN. |
-| `src/storage/` | Import and export games through Lichess, discover records by decoding move prefixes, and maintain a disposable cache that can be rebuilt from scans. |
-| `src/indexing/` | Represent secondary index entries as move-encoded records and recover indexes from authoritative row versions. |
-| `tests/` | Unit, integration, and end-to-end tests with PGN, record, and SQL fixtures. |
-| `docs/` | Protocol specification, supported SQL syntax, and Lichess integration notes. |
-| `examples/` | Sample PGNs and SQL walkthroughs. |
-| `scripts/` | Development and proof-of-concept utilities. |
-| `benchmarks/` | Measure usable bytes per game and compare full scans with indexed queries. |
+| `CREATE TABLE` | `INT`, `TEXT`, `BOOLEAN`, in order, with one inline `INT` primary key |
+| `INSERT` | one `VALUES` tuple, every column once |
+| `SELECT` | one table, `*` or named columns, optional `WHERE` |
+| `UPDATE` | literals on non-key columns, one primary key, equality only |
+| `DELETE` | one primary key, equality only |
+| `DROP TABLE` | one live table name |
 
-## Prototype milestones
+Joins, migrations, and a second writer are absent on purpose. The [SQL subset](plan/architecture/sql-support.md) is the whole language.
 
-1. Encode and decode arbitrary bytes locally with exact round-trip recovery.
-2. Add the versioned record frame, including logical IDs, payload length, and checksum.
-3. Ensure the move encoder can finish its payload without premature game termination.
-4. Verify that a locally generated PGN preserves the move sequence after parsing, including with custom metadata removed.
-5. Extend the current game with verified records and recover linked pages after restart.
-6. Run local SQL CRUD and inspect the legal turns behind a selected value.
-7. Test opt-in Lichess snapshot publication, export and discovery.
-8. Handle oversized records and compare secondary index lookups with full scans.
+## What an insert spends
 
-[The roadmap](plan/README.md) uses one growing chess game per active table page. CREATE encodes the schema. Later writes extend the same legal mainline, preserving previous moves. When a record cannot fit safely, continue on a linked game from the initial position. [See three inserts in one game](plan/examples/table-pages.md).
+1. Parse the statement against the catalog rebuilt from the games on disk.
+2. Frame an [LDB2](plan/architecture/protocol-v2.md) record: kind, ids, version, payload, running CRC.
+3. At each ply, list the legal moves that do not end the game, sort them by UCI, and let the next bits pick one. A forced move carries no bits. The record's last move may hold a few zero padding bits.
+4. Stage the PGN and replace the published game in one step.
+5. On the next open, ignore the filename, the tags, and the comments. Replay the moves.
 
-## Development checks
+A page stops at 240 plies. Each placement may search up to 4,096 candidates. The codec is local: bytes in, a legal mainline out, the same bytes back. [PGN storage](docs/protocol/pgn-storage.md) is the crash story.
 
-Use Node.js 22.18.0 and npm. Run `npm ci` from the repository root to install locked dependencies and activate Husky, then `npm run verify` to check the scaffold, types, offline tests and build. Run `npm run verify:serialization` to check the fixed byte vectors, field spans and seeded round trips independently.
+## What works today
 
-### Commits and pull requests
+- Local games under `games/`, cold rebuild, page rollover, versions, and tombstones.
+- The six statements above, from the CLI or `engine.execute`.
+- Frozen fixtures, including the [HELLO WORLD](plan/examples/hello-world-roundtrip.md) mainline and both table-42 games.
+- Checksums. A damaged tail fails the read.
 
-Use `type(scope): short description` for commit subjects and PR titles. The scope is optional and uses lowercase letters or digits with optional hyphens or slashes. Add `!` before the colon for a breaking change. Keep the subject or title to 72 characters.
+Still on the [roadmap](plan/README.md): compression, secondary indexes, an HTTP API, a board you can click, and any real Lichess account. Status is the [milestone tracker](plan/tracking/milestones.md). Lichess has not been asked to host this. Do not point a writer at the live site.
 
-Use one of `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, or `revert`.
+## The tree
 
-- Commit subject example: `docs(plan): describe page rollover`
-- PR title example: `feat(codec): encode several records per game`
+| Path | What it is |
+| --- | --- |
+| [`src/cli/`](src/cli/) | One SQL statement, a data directory, JSON out |
+| [`src/sql/`](src/sql/) | The small parser and the one-writer executor |
+| [`src/catalog/`](src/catalog/) | Schemas recovered from the games |
+| [`src/records/`](src/records/) | Bytes, frames, page planning, versions |
+| [`src/codec/`](src/codec/) | Bits, legal moves, PGN replay |
+| [`src/storage/`](src/storage/) | The folder of games and the scan that trusts them |
+| [`tests/`](tests/) | Offline tests and frozen PGN |
+| [`docs/`](docs/) | The SQL contract and the storage notes |
+| [`plan/`](plan/) | The design, the decisions, the worked games |
+| [`examples/sql/`](examples/sql/) | The `users` script |
 
-Husky checks the first line of the commit message. GitHub Actions checks PR titles when a PR opens, changes, or receives a push. To make the title check a merge requirement, require **Validate PR title** in the branch rules.
+`src/indexing/`, `src/api/`, and `web/` are empty on purpose until those phases start.
 
-Use `$commit` for [local commits](.agents/skills/commit/SKILL.md) and `$commit-and-open-pr` when you want to [open a pull request](.agents/skills/commit-and-open-pr/SKILL.md).
+| If you want the long version | |
+| --- | --- |
+| Why the moves are the record | [ADR-001](plan/decisions/ADR-001-move-native-storage.md) |
+| One insert, move by move | [Write path](plan/architecture/write-path.md) |
+| The wire format | [LDB2](plan/architecture/protocol-v2.md) |
+| The paper this follows | [Research PDF](LichessDB_Research_and_Architecture.pdf) |
 
-Run `node scripts/verify-scaffold.mjs` from a Git checkout to verify that the scaffold's top-level directories have tracked files and that tracked `.gitkeep` files are empty. The check runs offline with Node.js and Git.
+## Working here
 
-For failed GitHub Actions checks on a pull request, the repo includes the [OpenAI `gh-fix-ci` skill](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci). Its log inspection requires Python and an authenticated GitHub CLI.
+`npm run verify` runs the scaffold check, the typecheck, the offline tests, and the build. No network. Narrower runs: `verify:serialization`, `verify:codec`, `verify:pgn`, `verify:protocol`, `verify:rebuild`, `verify:sql`.
 
-Use `$impeccable` for UI design, accessibility reviews, and visual polish. The repo includes the standalone Codex skill. [Impeccable source](https://github.com/pbakaus/impeccable/tree/98b3a9d307d5e2477bac5fba66b557c8728bf3ad/.agents/skills/impeccable)
+Commit subjects and pull request titles are `type(scope): short description`, at most 72 characters. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, `revert`. A breaking change puts `!` before the colon. Husky checks the first line. Actions checks the pull request title.
 
-Use `$ponytail` for focused implementation and refactoring across the frontend and backend. [Ponytail source](https://github.com/DietrichGebert/ponytail/tree/c01848810e995f356b91dfcf5d1d24fa8c5dda67/skills/ponytail)
+```text
+docs(plan): describe page rollover
+feat(codec): encode several records per game
+```

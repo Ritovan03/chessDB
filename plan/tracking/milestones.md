@@ -9,13 +9,13 @@ The roadmap is documentation. Every runtime milestone starts as planned. Change 
 | [00](../00-project-foundation.md) | Clean offline build | In progress | Clean offline install from the lockfile on Windows with Node 22.18.0 and npm 10.9.3. `npm run verify` passed twice with 79 tests. Linux is configured in pull-request CI. |
 | [01](../01-system-architecture.md) | One engine contract | In progress | `npm test` passed the shared engine suite with 15 tests covering PGN retrieval, snapshot capture, writer ordering, rollover, stale writes, and reconciliation. The built engine imports only workspace modules outside the CLI. |
 | [02](../02-binary-serialization.md) | Exact typed bytes | In progress | `npm run verify:serialization` passed 53 tests. The INSERT vector occupied 12 bytes, and 600 seeded cases exercised uvar and row round trips. |
-| [03](../03-bitstream-and-move-codec.md) | Raw byte recovery | Planned | — |
-| [04](../04-game-safety-and-pgn.md) | Legal PGN replay | Planned | — |
-| [05](../05-record-framing-and-integrity.md) | Multiple checked records on one board | Planned | — |
-| [06](../06-local-storage-and-discovery.md) | Atomic page extension, rollover and cold scan | Planned | — |
-| [07](../07-catalog-and-schema-management.md) | Rebuilt table bindings | Planned | — |
-| [08](../08-sql-engine-and-query-execution.md) | Filtered SELECT | Planned | — |
-| [09](../09-versioning-and-recovery.md) | Recovered CRUD history | Planned | — |
+| [03](../03-bitstream-and-move-codec.md) | Raw byte recovery | In progress | `npm run verify` recovered all 11 HELLO WORLD bytes in 21 baseline plies and exhausted the 256 byte values across scripted widths. |
+| [04](../04-game-safety-and-pgn.md) | Legal PGN replay | In progress | `npm run verify` passed forced-move, terminal-position, alternate-branch rollback and header-free replay checks. |
+| [05](../05-record-framing-and-integrity.md) | Multiple checked records on one board | In progress | `npm run verify` recovered six checked records from the two frozen LDB2 games, and matched the standalone preview, catalog and row byte vectors. |
+| [06](../06-local-storage-and-discovery.md) | Atomic page extension, rollover and cold scan | In progress | `npm run verify` passed all 128 tests on Windows, including restart, rollover, stale writes, publication failure, forks and recovery from mixed exports. |
+| [07](../07-catalog-and-schema-management.md) | Rebuilt table bindings | In progress | The frozen catalog re-encodes to the exact documented bytes. Recovery binds out-of-order continuations and retains dropped schemas by ID. |
+| [08](../08-sql-engine-and-query-execution.md) | Filtered SELECT | In progress | `npm run verify` exercises the three-row fixture and checks that invalid SQL and reads preserve the PGN bytes. A built CLI smoke test ran CREATE, INSERT, SELECT and DELETE in separate processes. |
+| [09](../09-versioning-and-recovery.md) | Recovered CRUD history | In progress | `npm run verify` passed all 196 tests on Windows. The suite covers queued updates, tombstones, reinsertion, table recreation, corrupt newer records and reconciliation after an unconfirmed write. |
 | [10](../10-backend-api.md) | Versioned HTTP results | Planned | — |
 | [11](../11-frontend-and-move-visualization.md) | Local visual demo | Planned | — |
 | [12](../12-lichess-integration.md) | Snapshot publication and recovery verdict | Planned | — |

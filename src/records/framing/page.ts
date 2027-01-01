@@ -1,4 +1,5 @@
 import { DatabaseError } from '../../errors.js'
+import type { PageDetails } from './pgn-page.js'
 
 export type PageKey = Readonly<{ tableId: number; stream: 'data' | 'index'; page: number }>
 
@@ -7,6 +8,7 @@ export interface VerifiedPage {
   readonly moves: readonly string[]
   /** Verified record bodies in mainline order, excluding checksum trailers and move padding. */
   readonly records: readonly Uint8Array[]
+  readonly details?: PageDetails
 }
 
 export interface PageReader {

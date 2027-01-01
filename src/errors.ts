@@ -1,11 +1,16 @@
 export type DatabaseErrorCode =
   | 'CAPACITY_EXCEEDED'
+  | 'CONFLICT'
   | 'INVALID_DATA'
+  | 'INVALID_VALUE'
   | 'MISSING_GAME'
   | 'READ_ONLY'
   | 'STALE_WRITE'
   | 'STORAGE_UNAVAILABLE'
+  | 'UNKNOWN_COLUMN'
+  | 'UNKNOWN_TABLE'
   | 'UNSUPPORTED_PROTOCOL'
+  | 'UNSUPPORTED_SQL'
   | 'WRITE_UNCERTAIN'
 
 export class DatabaseError extends Error {

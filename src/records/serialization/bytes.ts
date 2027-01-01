@@ -4,6 +4,22 @@ export const MAX_UVAR = 0xffff_ffff
 export const MIN_INT32 = -0x8000_0000
 export const MAX_INT32 = 0x7fff_ffff
 
+export function readUvar(readByte: () => number, start: number): number {
+  let value = 0
+  for (let index = 0; ; index++) {
+    const byte = readByte()
+    if (index === 4 && byte > 0x0f) {
+      throw new SerializationError('Unsigned LEB128 overflow', start)
+    }
+    // Number arithmetic preserves the full unsigned range, including bit 31.
+    value += (byte & 0x7f) * 2 ** (7 * index)
+    if (byte < 0x80) {
+      if (index > 0 && byte === 0) throw new SerializationError('Non-canonical unsigned LEB128', start)
+      return value
+    }
+  }
+}
+
 export class ByteReader {
   readonly #view: DataView
   #offset = 0
@@ -46,22 +62,7 @@ export class ByteReader {
   }
 
   readUvar(): number {
-    const start = this.offset
-    let value = 0
-    for (let index = 0; ; index++) {
-      const byte = this.readUint8()
-      if (index === 4 && byte > 0x0f) {
-        throw new SerializationError('Unsigned LEB128 overflow', start)
-      }
-      // Number arithmetic preserves the full unsigned range, including bit 31.
-      value += (byte & 0x7f) * 2 ** (7 * index)
-      if (byte < 0x80) {
-        if (index > 0 && byte === 0) {
-          throw new SerializationError('Non-canonical unsigned LEB128', start)
-        }
-        return value
-      }
-    }
+    return readUvar(() => this.readUint8(), this.offset)
   }
 }
 
