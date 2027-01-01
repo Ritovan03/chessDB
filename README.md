@@ -36,7 +36,7 @@ npm run sql -- --data-dir data/demo "INSERT INTO users VALUES (1, 'Ritovan', 21)
 npm run sql -- --data-dir data/demo "SELECT name FROM users WHERE age = 21"
 ```
 
-`LICHESSDB_DATA_DIR` is the default when you skip `--data-dir`. Success prints one JSON object. The sample script is [examples/sql/users.sql](examples/sql/users.sql). Types, quoting, and the version a result points at are in [local SQL](docs/sql/local-sql.md).
+`LICHESSDB_DATA_DIR` is the default when you skip `--data-dir`. Success prints one JSON object. Try the [starter queries](docs/sql/starter-queries.md) for users, books, and tasks, or see the [sample script](examples/sql/users.sql). Types, quoting, and the version a result points at are in [local SQL](docs/sql/local-sql.md).
 
 | Statement | Accepted form |
 | --- | --- |
@@ -59,14 +59,24 @@ Joins, migrations, and a second writer are absent on purpose. The [SQL subset](p
 
 A page stops at 240 plies. Each placement may search up to 4,096 candidates. The codec is local: bytes in, a legal mainline out, the same bytes back. [PGN storage](docs/protocol/pgn-storage.md) is the crash story.
 
+## Open the workbench
+
+```sh
+npm run build
+npm start
+```
+
+Open `http://127.0.0.1:3000`. The editor and CLI share one SQL engine. Run the statements in [examples/sql/users.sql](examples/sql/users.sql) one at a time. Click a result cell to replay the page that stores its exact version, then select a move to see the bits it carries. Stop the server before using the CLI to write to the same directory.
+
 ## What works today
 
 - Local games under `games/`, cold rebuild, page rollover, versions, and tombstones.
-- The six statements above, from the CLI or `engine.execute`.
+- The statements above and one optional secondary equality index per table. The planner uses a scan whenever index coverage is stale or incomplete.
 - Frozen fixtures, including the [HELLO WORLD](plan/examples/hello-world-roundtrip.md) mainline and both table-42 games.
+- Multipart records and opt-in zlib compression with `LICHESSDB_COMPRESSION=auto`. Raw parts retain field-level provenance.
 - Checksums. A damaged tail fails the read.
 
-Still on the [roadmap](plan/README.md): compression, secondary indexes, an HTTP API, a board you can click, and any real Lichess account. Status is the [milestone tracker](plan/tracking/milestones.md). Lichess has not been asked to host this. Do not point a writer at the live site.
+The optional [Lichess experiment](docs/lichess/experiment.md) has offline adapter tests. Live import and rediscovery still need an authorized synthetic trial. See the [milestone tracker](plan/tracking/milestones.md) for current evidence.
 
 ## The tree
 
@@ -83,7 +93,7 @@ Still on the [roadmap](plan/README.md): compression, secondary indexes, an HTTP 
 | [`plan/`](plan/) | The design, the decisions, the worked games |
 | [`examples/sql/`](examples/sql/) | The `users` script |
 
-`src/indexing/`, `src/api/`, and `web/` are empty on purpose until those phases start.
+The HTTP routes live in [src/api/](src/api/), the board workbench in [web/](web/) and the derived index in [src/indexing/](src/indexing/).
 
 | If you want the long version | |
 | --- | --- |
@@ -95,6 +105,8 @@ Still on the [roadmap](plan/README.md): compression, secondary indexes, an HTTP 
 ## Working here
 
 `npm run verify` runs the scaffold check, the typecheck, the offline tests, and the build. No network. Narrower runs: `verify:serialization`, `verify:codec`, `verify:pgn`, `verify:protocol`, `verify:rebuild`, `verify:sql`.
+
+After building, `npm run verify:e2e` checks the workbench with Playwright. On Linux install Chromium with `npx playwright install chromium`. For Vite development, start the API with `LICHESSDB_ORIGIN=http://127.0.0.1:5173` and run `npm run web`. See [benchmarks](benchmarks/README.md) for the measurement commands.
 
 Commit subjects and pull request titles are `type(scope): short description`, at most 72 characters. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, `revert`. A breaking change puts `!` before the colon. Husky checks the first line. Actions checks the pull request title.
 

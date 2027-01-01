@@ -67,7 +67,11 @@ Use the v1 local budgets of 240 plies per page, 4096 attempted child moves per p
 
 First try the entire next record on the active board. The search can undo only tentative plies for this write. If it fails, try the whole record on the next standard board with the new page prefix. For CREATE try page 1 once. No empty or skipped pages. A valid planned successor seals its predecessor only when published.
 
-When compression is enabled, try both representations at the current position before rolling over. If no complete record fits on a fresh board, phase 13 may split it using [the placement rules](../13-compression-and-chunking.md). Earlier phases return `CAPACITY_EXCEEDED` without changing any games. Each part is a complete record with independent boundaries. Keep all part ordinals contiguous across pages and reject interleaved events. Verify whole length and CRC after reassembly and optional inflation. Expose only complete logical operations.
+When compression is enabled, try both representations at the current position before rolling over. If no complete record fits on a fresh board, split it using [the placement rules](../13-compression-and-chunking.md). Each part is a complete record with independent boundaries. Keep all part ordinals contiguous across pages and reject interleaved events. Verify whole length and CRC after reassembly and optional inflation. Expose only complete logical operations.
+
+### Index snapshot payload
+
+An LDI2 index frame stores a versioned UTF-8 JSON tuple `[1, indexName, columnName, entries]`. Each entry is `[typedKey, rowId, rowVersion]`. Serialize compact JSON with normalized names and order the entries by typed key, then row ID. Each snapshot must match the entries regenerated from every current live row. A snapshot showing fewer rows, an older version, or a changed key gives the planner no usable coverage.
 
 ## What the moves can prove
 
