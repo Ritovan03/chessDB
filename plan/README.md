@@ -2,7 +2,7 @@
 
 [Repository guide](../README.md) · [Research PDF](../LichessDB_Research_and_Architecture.pdf) · [Milestone status](tracking/milestones.md) · [Acceptance checklist](tracking/acceptance-checklist.md)
 
-The goal is a local SQL playground where a reader can click a value, see its exact chess moves and recover the database from exported games. A separate experiment evaluates Lichess as a remote store. This folder contains the design and implementation sequence. The application phases are pending.
+The goal is a local SQL playground where a reader can click a value, see its exact chess moves and recover the database from exported games. A separate experiment evaluates Lichess as a remote store. This folder contains the design and implementation sequence. See the [milestone tracker](tracking/milestones.md) for implementation status and verification evidence.
 
 **Start with [Phase 00](00-project-foundation.md).** For each phase read its prerequisites, follow the implementation checklist and save verification evidence in the milestone tracker. Keep changes in the listed repository work areas. Run `node scripts/verify-scaffold.mjs` from the repository root for the current scaffold check.
 

@@ -6,9 +6,9 @@ The roadmap is documentation. Every runtime milestone starts as planned. Change 
 
 | Phase | Required result | Status | Evidence |
 |---|---|---|---|
-| [00](../00-project-foundation.md) | Clean offline build | Planned | — |
-| [01](../01-system-architecture.md) | One engine contract | Planned | — |
-| [02](../02-binary-serialization.md) | Exact typed bytes | Planned | — |
+| [00](../00-project-foundation.md) | Clean offline build | In progress | Clean offline install from the lockfile on Windows with Node 22.18.0 and npm 10.9.3. `npm run verify` passed twice with 79 tests. Linux is configured in pull-request CI. |
+| [01](../01-system-architecture.md) | One engine contract | In progress | `npm test` passed the shared engine suite with 15 tests covering PGN retrieval, snapshot capture, writer ordering, rollover, stale writes, and reconciliation. The built engine imports only workspace modules outside the CLI. |
+| [02](../02-binary-serialization.md) | Exact typed bytes | In progress | `npm run verify:serialization` passed 53 tests. The INSERT vector occupied 12 bytes, and 600 seeded cases exercised uvar and row round trips. |
 | [03](../03-bitstream-and-move-codec.md) | Raw byte recovery | Planned | — |
 | [04](../04-game-safety-and-pgn.md) | Legal PGN replay | Planned | — |
 | [05](../05-record-framing-and-integrity.md) | Multiple checked records on one board | Planned | — |

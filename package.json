@@ -1,11 +1,27 @@
 {
   "name": "lichessdb",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0 <23"
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "prepare": "husky",
-    "verify:scaffold": "node scripts/verify-scaffold.mjs"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "verify:scaffold": "node scripts/verify-scaffold.mjs",
+    "verify:serialization": "vitest run tests/unit/records",
+    "verify": "npm run verify:scaffold && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
-    "husky": "9.1.7"
+    "@types/node": "22.18.0",
+    "fast-check": "4.3.0",
+    "husky": "9.1.7",
+    "typescript": "5.9.3",
+    "vitest": "3.2.6"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0"
   }
 }
