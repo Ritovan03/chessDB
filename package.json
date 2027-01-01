@@ -1,0 +1,11 @@
+{
+  "name": "lichessdb",
+  "private": true,
+  "scripts": {
+    "prepare": "husky",
+    "verify:scaffold": "node scripts/verify-scaffold.mjs"
+  },
+  "devDependencies": {
+    "husky": "9.1.7"
+  }
+}

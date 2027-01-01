@@ -27,14 +27,29 @@ The [research and architecture document](LichessDB_Research_and_Architecture.pdf
 2. Add the versioned record frame, including logical IDs, payload length, and checksum.
 3. Ensure the move encoder can finish its payload without premature game termination.
 4. Verify that a locally generated PGN preserves the move sequence after parsing, including with custom metadata removed.
-5. Import and export a single demo PGN through Lichess and verify exact payload recovery.
-6. Discover imported records by move prefix and rebuild the catalog and current row state.
-7. Implement the initial SQL CRUD subset with scan-based reads, append-only updates, and tombstones.
-8. Store a secondary index in encoded games and compare indexed lookups with full scans.
+5. Extend the current game with verified records and recover linked pages after restart.
+6. Run local SQL CRUD and inspect the legal turns behind a selected value.
+7. Test opt-in Lichess snapshot publication, export and discovery.
+8. Handle oversized records and compare secondary index lookups with full scans.
 
-Start with one game per row. Chunking is reserved for payloads that outgrow a single game.
+[The roadmap](plan/README.md) uses one growing chess game per active table page. CREATE encodes the schema. Later writes extend the same legal mainline, preserving previous moves. When a record cannot fit safely, continue on a linked game from the initial position. [See three inserts in one game](plan/examples/table-pages.md).
 
 ## Development checks
+
+Run `npm ci` from the repository root to install the locked development dependencies and activate Husky.
+
+### Commits and pull requests
+
+Use `type(scope): short description` for commit subjects and PR titles. The scope is optional and uses lowercase letters or digits with optional hyphens or slashes. Add `!` before the colon for a breaking change. Keep the subject or title to 72 characters.
+
+Use one of `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, or `revert`.
+
+- Commit subject example: `docs(plan): describe page rollover`
+- PR title example: `feat(codec): encode several records per game`
+
+Husky checks the first line of the commit message. GitHub Actions checks PR titles when a PR opens, changes, or receives a push. To make the title check a merge requirement, require **Validate PR title** in the branch rules.
+
+Use `$commit` for [local commits](.agents/skills/commit/SKILL.md) and `$commit-and-open-pr` when you want to [open a pull request](.agents/skills/commit-and-open-pr/SKILL.md).
 
 Run `node scripts/verify-scaffold.mjs` from a Git checkout to verify that the scaffold's top-level directories have tracked files and that tracked `.gitkeep` files are empty. The check runs offline with Node.js and Git.
 
