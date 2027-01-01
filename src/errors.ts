@@ -5,12 +5,14 @@ export type DatabaseErrorCode =
   | 'INVALID_VALUE'
   | 'MISSING_GAME'
   | 'READ_ONLY'
+  | 'RESULT_LIMIT'
   | 'STALE_WRITE'
   | 'STORAGE_UNAVAILABLE'
   | 'UNKNOWN_COLUMN'
   | 'UNKNOWN_TABLE'
   | 'UNSUPPORTED_PROTOCOL'
   | 'UNSUPPORTED_SQL'
+  | 'UPSTREAM_REJECTED'
   | 'WRITE_UNCERTAIN'
 
 export class DatabaseError extends Error {

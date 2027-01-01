@@ -4,16 +4,19 @@ import { samePage, type VerifiedPage } from '../framing/page.js'
 
 export interface UncertainAppend {
   readonly prior: Pick<VerifiedPage, 'key' | 'moves'> | null
-  readonly planned: VerifiedPage
+  readonly planned: readonly VerifiedPage[]
 }
 
 export function reconcileAppend(intent: UncertainAppend, pages: readonly VerifiedPage[]): 'applied' | 'not-applied' {
   const { prior, planned } = intent
-  const stream = pages.filter(({ key }) => key.tableId === planned.key.tableId && key.stream === planned.key.stream)
-  const recovered = stream.find(({ key }) => samePage(key, planned.key))
-  if (recovered && isPrefix(planned.moves, recovered.moves) && planned.records.every((record, index) => {
-    const stored = recovered.records[index]
-    return stored?.length === record.length && record.every((byte, offset) => byte === stored[offset])
+  const first = planned[0]!
+  const stream = pages.filter(({ key }) => key.tableId === first.key.tableId && key.stream === first.key.stream)
+  if (planned.every((page) => {
+    const recovered = stream.find(({ key }) => samePage(key, page.key))
+    return recovered && isPrefix(page.moves, recovered.moves) && page.records.every((record, index) => {
+      const stored = recovered.records[index]
+      return stored?.length === record.length && record.every((byte, offset) => byte === stored[offset])
+    })
   })) return 'applied'
 
   const tail = stream.at(-1)

@@ -1,5 +1,6 @@
 import { DatabaseError, type DatabaseErrorCode } from '../../errors.js'
 import { verifyPage, type PageReader, type VerifiedPage } from '../../records/framing/page.js'
+import { assemble } from '../../records/chunks/assemble.js'
 import type { GameStore, StoredGame } from '../game-store.js'
 
 export interface DiscoveredPage {
@@ -69,7 +70,11 @@ function canonicalChain(entries: DiscoveredPage[]): { chain: DiscoveredPage[]; d
     if (!details) continue
     if (details.header.previousCrc !== previousCrc) conflict(entry, 'Predecessor checksum mismatch')
     previousCrc = details.finalCrc
-    for (const { header } of details.frames) {
+  }
+  const parts = chain.flatMap(({ page }) => (page.details?.frames ?? []).map((frame) =>
+    ({ ...frame, page: page.key.page })))
+  for (const { header, parts: object } of assemble(parts)) {
+      const entry = chain[object[0]!.page - 1]!
       if (dropped) conflict(entry, 'Record appears after DROP')
       if (header.kind === 'drop') dropped = true
       if (header.kind === 'index' && header.version !== ++indexVersion) {
@@ -81,7 +86,6 @@ function canonicalChain(entries: DiscoveredPage[]): { chain: DiscoveredPage[]; d
         }
         rowVersions.set(header.rowId, header.version)
       }
-    }
   }
   return { chain, duplicates }
 }

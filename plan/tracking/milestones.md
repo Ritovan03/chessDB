@@ -16,12 +16,12 @@ The roadmap is documentation. Every runtime milestone starts as planned. Change 
 | [07](../07-catalog-and-schema-management.md) | Rebuilt table bindings | In progress | The frozen catalog re-encodes to the exact documented bytes. Recovery binds out-of-order continuations and retains dropped schemas by ID. |
 | [08](../08-sql-engine-and-query-execution.md) | Filtered SELECT | In progress | `npm run verify` exercises the three-row fixture and checks that invalid SQL and reads preserve the PGN bytes. A built CLI smoke test ran CREATE, INSERT, SELECT and DELETE in separate processes. |
 | [09](../09-versioning-and-recovery.md) | Recovered CRUD history | In progress | `npm run verify` passed all 196 tests on Windows. The suite covers queued updates, tombstones, reinsertion, table recreation, corrupt newer records and reconciliation after an unconfirmed write. |
-| [10](../10-backend-api.md) | Versioned HTTP results | Planned | — |
-| [11](../11-frontend-and-move-visualization.md) | Local visual demo | Planned | — |
-| [12](../12-lichess-integration.md) | Snapshot publication and recovery verdict | Planned | — |
-| [13](../13-compression-and-chunking.md) | Complete multipart recovery | Planned | — |
-| [14](../14-indexing-and-query-optimization.md) | Indexed and scan parity | Planned | — |
-| [15](../15-testing-and-benchmarks.md) | Reproducible measurements | Planned | — |
+| [10](../10-backend-api.md) | Versioned HTTP results | In progress | `npm run verify:api` is included in the 209-test offline verification. Injection checks historical pages, request limits, origin validation, read-only previews and uncertain writes. |
+| [11](../11-frontend-and-move-visualization.md) | Local visual demo | In progress | `npm run verify:e2e` passed on Windows with Edge. The tests inspect a projected value across versions, step by keyboard, rebuild, check a 390 px viewport and discard a stale trace request. |
+| [12](../12-lichess-integration.md) | Snapshot publication and recovery verdict | In progress | `npm run verify:lichess` is included in offline verification. Live compatibility is unverified. See the [experiment verdict](../../docs/lichess/experiment.md). |
+| [13](../13-compression-and-chunking.md) | Complete multipart recovery | In progress | Offline tests recover a raw multipart UPDATE after reopen, trace its first and last parts, reject incomplete recovery and check compressed block provenance. The original frozen PGNs still decode exactly. |
+| [14](../14-indexing-and-query-optimization.md) | Indexed and scan parity | In progress | Offline checks cover stale coverage after writes, tombstones and refresh. The 10-row query smoke workload visited one candidate through the index and ten through the scan. |
+| [15](../15-testing-and-benchmarks.md) | Reproducible measurements | In progress | `npm run verify` passed 209 tests on Windows. Capacity and query smoke runs generated JSON. The full 30-trial matrix and Linux CI results are pending. See [benchmark commands and results](../../benchmarks/README.md). |
 | [16](../16-reliability-and-security.md) | Recovery under faults | Planned | — |
 | [17](../17-release-and-demo.md) | Clean-clone walkthrough | Planned | — |
 

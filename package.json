@@ -6,11 +6,11 @@
     "node": ">=22.18.0 <23"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && npm run build -w @lichessdb/web",
     "prepare": "husky",
     "sql": "node dist/cli/sql.js",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2 --exclude tests/e2e/browser/**",
+    "typecheck": "tsc --noEmit && npm run typecheck -w @lichessdb/web",
     "verify:scaffold": "node scripts/verify-scaffold.mjs",
     "verify:serialization": "vitest run tests/unit/records/bytes.test.ts tests/unit/records/row.test.ts",
     "verify:bits": "vitest run tests/unit/codec/bitstream.test.ts",
@@ -23,9 +23,21 @@
     "verify:rebuild": "vitest run tests/integration/discovery",
     "verify:sql": "vitest run tests/unit/catalog tests/unit/sql tests/e2e/sql",
     "verify:versions": "vitest run tests/e2e/sql tests/unit/sql/engine.test.ts",
-    "verify": "npm run verify:scaffold && npm run typecheck && npm test && npm run build"
+    "verify": "npm run verify:scaffold && npm run typecheck && npm test && npm run build",
+    "start": "node dist/cli/server.js",
+    "web": "npm run dev -w @lichessdb/web",
+    "lichess": "node dist/cli/remote.js",
+    "verify:api": "vitest run tests/integration/api",
+    "verify:trace": "vitest run tests/integration/api",
+    "verify:chunks": "vitest run tests/integration/chunks",
+    "verify:indexes": "vitest run tests/integration/indexing",
+    "verify:lichess": "vitest run tests/integration/lichess",
+    "verify:e2e": "playwright test",
+    "bench:capacity": "node benchmarks/capacity/run.mjs",
+    "bench:queries": "node benchmarks/queries/run.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "22.18.0",
     "fast-check": "4.3.0",
     "husky": "9.1.7",
@@ -34,6 +46,11 @@
   },
   "dependencies": {
     "chess.js": "1.4.0",
-    "node-sql-parser": "5.3.8"
-  }
+    "fastify": "5.12.10",
+    "node-sql-parser": "5.3.8",
+    "zod": "4.6.7"
+  },
+  "workspaces": [
+    "web"
+  ]
 }

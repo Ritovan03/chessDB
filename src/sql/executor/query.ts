@@ -9,6 +9,7 @@ import { SerializationError } from '../../records/serialization/serialization-er
 import type { RowRef } from '../../records/versions/history.js'
 import type { AppendRecord } from '../engine.js'
 import type { Comparison, Predicate, Statement } from '../parser/statement.js'
+import { indexBytes } from '../../indexing/snapshot.js'
 
 export interface ResultRow {
   values: Value[]
@@ -75,15 +76,62 @@ function bindPredicate(schema: TableSchema, predicate: Predicate): (row: Values)
   return predicate.kind === 'AND' ? (row) => left(row) && right(row) : (row) => left(row) || right(row)
 }
 
-export function selectRows(state: DatabaseState, statement: Extract<Statement, { kind: 'select' }>): QueryResult {
+export interface QueryPlan {
+  access: 'full-scan' | 'primary-key' | 'secondary-equality'
+  tableId: number
+  decodedGames: number
+  candidates: number
+  returnedRows: number
+}
+
+function equality(predicate: Predicate | null, name: string): Value | undefined {
+  if (!predicate) return undefined
+  if (predicate.kind === 'AND') return equality(predicate.left, name) ?? equality(predicate.right, name)
+  if (predicate.kind === 'comparison' && predicate.operator === '=' && predicate.column === name) return predicate.value
+  return undefined
+}
+
+export function selectRows(
+  state: DatabaseState, statement: Extract<Statement, { kind: 'select' }>, limit = Infinity,
+  explain?: (plan: QueryPlan) => void, forceScan = false,
+): QueryResult {
   const schema = table(state, statement.table)
   const columns = statement.columns === '*' ? schema.columns.map(({ name }) => name) : statement.columns
   for (const name of columns) column(schema, name)
   const matches = statement.where ? bindPredicate(schema, statement.where) : () => true
-  const rows: ResultRow[] = []
-  for (const { source, values } of state.liveRows(schema.tableId)) {
-    if (matches(values)) rows.push({ values: columns.map((name) => values[name]!), source })
+  let access: QueryPlan['access'] = 'full-scan'
+  function* candidates() {
+    if (!forceScan && statement.where) {
+      const primary = equality(statement.where, schema.columns[schema.primaryKey]!.name)
+      const index = state.index(schema.tableId)
+      const secondary = index?.ready ? equality(statement.where, index.column) : undefined
+      let keys: Iterable<number> | undefined
+      if (typeof primary === 'number') {
+        access = 'primary-key'
+        keys = [primary]
+      } else if (index?.ready && secondary !== undefined) {
+        access = 'secondary-equality'
+        keys = index.lookup(secondary)
+      }
+      if (keys) {
+        for (const key of keys) {
+          const row = state.latest(schema.tableId, key)
+          if (row?.state === 'live') yield row
+        }
+        return
+      }
+    }
+    yield* state.liveRows(schema.tableId)
   }
+  const rows: ResultRow[] = []
+  let considered = 0
+  for (const { source, values } of candidates()) {
+    considered++
+    if (!matches(values)) continue
+    if (rows.length === limit) throw new DatabaseError('RESULT_LIMIT', 'Query exceeded the result row limit')
+    rows.push({ values: columns.map((name) => values[name]!), source })
+  }
+  explain?.({ access, tableId: schema.tableId, decodedGames: 0, candidates: considered, returnedRows: rows.length })
   return { columns, rows, affected: 0 }
 }
 
@@ -123,6 +171,24 @@ function bindWrite(state: DatabaseState, statement: Mutation): AppendRecord | nu
   }
 
   const schema = table(state, statement.table)
+  if (statement.kind === 'create-index') {
+    const indexed = column(schema, statement.column)
+    if (indexed === schema.columns[schema.primaryKey]) {
+      throw new DatabaseError('UNSUPPORTED_SQL', 'Use a non-key column for a secondary index')
+    }
+    const previous = state.index(schema.tableId)
+    if (previous && (previous.name !== statement.name || previous.column !== statement.column)) {
+      throw new DatabaseError('CONFLICT', 'Only one named secondary index per table is supported')
+    }
+    if (previous?.ready) return null
+    return {
+      stream: { tableId: schema.tableId, stream: 'index' },
+      record: encodeRecord({
+        kind: 'index', schemaVersion: schema.schemaVersion, rowId: 0, version: nextVersion(state.indexVersion(schema.tableId)),
+        payload: indexBytes(statement.name, indexed.name, state.liveRows(schema.tableId)),
+      }),
+    }
+  }
   if (statement.kind === 'drop') return write(schema, 'drop', 0, 2, new Uint8Array())
   if (statement.kind === 'insert') {
     const names = statement.columns ?? schema.columns.map(({ name }) => name)

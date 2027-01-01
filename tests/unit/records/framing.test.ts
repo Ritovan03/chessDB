@@ -59,12 +59,22 @@ describe('frame boundaries and integrity', () => {
     expect(() => parseRecord(Buffer.concat([body, Buffer.of(0)]))).toThrow('length mismatch')
   })
 
-  it('rejects reserved flags, multipart, invalid varints and excessive lengths', () => {
+  it('rejects reserved flags, truncated multipart headers, invalid varints and excessive lengths', () => {
     expect(() => parseRecord(Buffer.from('0280', 'hex'))).toThrow('Reserved')
-    expect(() => parseRecord(Buffer.from('0202', 'hex'))).toThrow('multipart')
+    expect(() => parseRecord(Buffer.from('0202', 'hex'))).toThrow('Truncated')
     expect(() => parseRecord(Buffer.from('02008000', 'hex'))).toThrow('Non-canonical')
     expect(() => parseRecord(Buffer.from('0200ffffffff10', 'hex'))).toThrow('overflow')
     expect(() => parseRecord(Buffer.from('02000101010001818040', 'hex'))).toThrow('bounds')
+  })
+
+  it('keeps the exact multipart header bytes and whole-record CRC', () => {
+    const fixed = Buffer.from('02020101010002050b0d4a118568656c6c6f', 'hex')
+    const header = parseRecord(fixed)
+    expect(header).toMatchObject({ flags: 2, chunk: 0, count: 2, originalLength: 11, wholeCrc: 0x0d4a1185 })
+    expect(Buffer.from(encodeRecord({
+      kind: 'row', schemaVersion: 1, rowId: 1, version: 1, flags: 2, count: 2,
+      payload: Buffer.from('hello'), originalLength: 11, wholeCrc: 0x0d4a1185,
+    }))).toEqual(fixed)
   })
 
   it('rejects a corrupted record checksum before exposing its payload', () => {

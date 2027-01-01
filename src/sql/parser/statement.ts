@@ -7,6 +7,7 @@ export type Predicate =
   | { kind: 'AND' | 'OR'; left: Predicate; right: Predicate }
 
 export type Statement =
+  | { kind: 'create-index'; table: string; name: string; column: string }
   | { kind: 'create'; table: string; columns: Column[]; primaryKey: number }
   | { kind: 'insert'; table: string; columns: string[] | null; values: Value[] }
   | { kind: 'select'; table: string; columns: string[] | '*'; where: Predicate | null }

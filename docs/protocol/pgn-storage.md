@@ -8,7 +8,9 @@ The [LDB2 protocol](../../plan/architecture/protocol-v2.md) uses the full standa
 
 Call `openLocalDatabase(dataDir)` to open the directory and scan its `games/` collection. It returns an engine and an asynchronous `close` function. Await `close()` on orderly shutdown. `engine.execute` binds [local SQL](../sql/local-sql.md) against the recovered catalog. `encodeRecord` produces the raw record body passed to `engine.append`. The first data record must be a catalog.
 
-A local write first tries to extend the active page. If the record cannot fit, it tries a fresh page linked to the predecessor's last verified CRC. Each placement has a 240-ply ceiling and a 4,096-attempt search budget. Local publication stages and flushes the PGN before renaming it into the collection. Windows uses the atomic replacement provided by the filesystem. On systems that support directory sync, publication also flushes directory metadata.
+A local write first tries to extend the active page. If the record cannot fit, it tries a fresh page linked to the predecessor's last verified CRC. If a complete record still fails to fit, the planner can split it across fresh pages. Each placement has a 240-ply ceiling and a 4,096-attempt search budget. The statement has a 65,536-attempt limit. Set `LICHESSDB_COMPRESSION=auto` to consider zlib alongside raw bytes.
+
+Local publication stages and flushes the PGN before renaming it into the collection. A multipart batch uses one directory rename after every part has been staged and verified. The reader exposes a multipart event only after its whole-record length and CRC match. On systems that support directory sync, publication also flushes directory metadata.
 
 Recovery enumerates final PGNs and ignores staging files. It selects the longest compatible copy of each page by exact UCI prefix and checks predecessor links and versions. A broken authoritative chain blocks ordinary reads. After a failed rebuild, `engine.status()` exposes the last verified snapshot for diagnosis. A complete older ending can still look valid if the entire newer suffix or final page is missing. Keep a separate export to detect that loss.
 

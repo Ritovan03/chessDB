@@ -4,7 +4,7 @@
 
 ## Offline checks by feature
 
-Focused checks are available through `verify:versions`. The aggregate `npm run verify` runs the scaffold check and the same feature tests through `npm test`. Add the remaining focused commands with their features.
+The aggregate `npm run verify` runs the scaffold check, typechecks, offline engine and adapter tests, and builds the workbench. After the build, run `npm run verify:e2e` for the browser checks. `npm run verify:lichess` runs the mocked remote adapter tests.
 
 | Planned script | Pass condition |
 |---|---|

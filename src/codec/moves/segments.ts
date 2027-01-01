@@ -11,6 +11,7 @@ export interface MoveTrace {
   uci: string
   san: string
   index: number
+  eligibleMoveCount: number
   width: number
   value: number
   startBit: number
@@ -30,6 +31,7 @@ interface SearchOptions {
   alternatives?: boolean
   maxPlies?: number
   maxAttempts?: number
+  onAttempts?: (attempts: number) => void
 }
 
 interface SearchNode {
@@ -80,7 +82,7 @@ export function placeSegment(board: Chess, bytes: Uint8Array, options: SearchOpt
       attempts++
       board.move(move)
       trace.push({
-        ply: prefixPlies + trace.length + 1, uci: move.lan, san: move.san, index,
+        ply: prefixPlies + trace.length + 1, uci: move.lan, san: move.san, index, eligibleMoveCount: node.candidates.length,
         width: node.width, value: node.value, startBit: node.start,
         endBit: node.end, padding: node.width - (node.end - node.start),
       })
@@ -93,5 +95,7 @@ export function placeSegment(board: Chess, bytes: Uint8Array, options: SearchOpt
   } catch (error) {
     for (let index = trace.length; index > 0; index--) board.undo()
     throw error
+  } finally {
+    options.onAttempts?.(attempts)
   }
 }

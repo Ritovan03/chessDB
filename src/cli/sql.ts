@@ -15,7 +15,7 @@ export async function runSqlCli(args: readonly string[], env: Readonly<NodeJS.Pr
   const config = readRuntimeConfig({ ...env, ...(values['data-dir'] !== undefined && { LICHESSDB_DATA_DIR: values['data-dir'] }) })
   if (config.mode !== 'local') throw new DatabaseError('UNSUPPORTED_SQL', 'The SQL CLI opens local databases')
 
-  const { engine, close } = await openLocalDatabase(config.dataDir)
+  const { engine, close } = await openLocalDatabase(config.dataDir, { compress: env.LICHESSDB_COMPRESSION === 'auto' })
   try {
     const result = await engine.execute(positionals[0]!)
     return JSON.stringify(result)

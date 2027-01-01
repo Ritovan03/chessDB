@@ -29,8 +29,10 @@ npm run sql -- --data-dir data/demo "SELECT name FROM users WHERE age = 21"
 
 Use simple unquoted identifiers. Names are case-insensitive, and TEXT contents are case-sensitive. TEXT comparisons use the order of UTF-8 bytes. Strings use single quotes and accept doubled apostrophes and MySQL backslash escapes. BOOLEAN comparisons support equality and inequality. Integers are signed decimal INT32 values, and primary keys are nonnegative. UPDATE or DELETE on an absent key affects zero rows. Successful row writes return one affected row and its new source. CREATE and DROP report zero affected rows.
 
+Use `CREATE INDEX by_age ON users (age)` to build one secondary index per table. Reissue the same statement to refresh stale coverage after row mutations. The snapshot lives on a separate move-encoded index chain. Key equality can use the primary key directly. A verified secondary snapshot can answer equality on its indexed column.
+
 The engine rebuilds the catalog and current rows from PGN when opening the namespace. Updates append complete row versions, and DELETE appends a tombstone. Reinserting that key continues its version sequence. DROP closes the old table, so recreating its name allocates a fresh table ID. Historical versions stay attached to the original ID and retain their page, record ordinal, and ply range.
 
 From TypeScript, call `engine.execute(sql)` on a database opened with `openLocalDatabase`. Use `engine.read(({ database }) => database.history(tableId, rowId))` to inspect historical versions newest first. After `WRITE_UNCERTAIN`, call `engine.rebuild()` and inspect `engine.status().reconciliation` before retrying. The engine compares verified storage with the previous tail and the exact intended append.
 
-See [the complete sample](../../examples/sql/users.sql) and [local PGN recovery](../protocol/pgn-storage.md).
+See the [starter queries](starter-queries.md), [complete sample](../../examples/sql/users.sql), and [local PGN recovery](../protocol/pgn-storage.md).

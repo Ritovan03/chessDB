@@ -11,7 +11,7 @@ Serve JSON under `/api/v1` on loopback port 3000. Use a Vite proxy in developmen
 | GET `/tables/:id` | Table ID | TableSchema |
 | GET `/records/:tableId/:rowId` | Current key | Typed row and logical reference |
 | GET `/records/:tableId/:rowId/history` | Key | Versions, kinds and availability in descending version order |
-| GET `/records/:tableId/:rowId/trace` | Optional `version` and zero-based `chunk` | Requested version, spans, selected page PGN, frame hex, fields, moves, provenance |
+| GET `/records/:tableId/:rowId/trace` | Optional `version` and zero-based `chunk` | Requested version and typed row, spans, selected page PGN, frame hex, fields, moves, provenance |
 | POST `/codec/encode` | `{hex}` | Locally verified preview PGN and trace |
 | POST `/codec/decode` | `{pgn}` | Format, page identity and ordered record traces for LDB2 or standalone LDB1 preview |
 | POST `/storage/rebuild` | Empty object | Scan report and recovery status |
