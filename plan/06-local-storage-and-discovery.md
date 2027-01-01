@@ -29,12 +29,12 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Implement LocalPgnStore alongside the existing storage subdirectories. Use one PGN per page under `data/demo/games/`. Restrict reads to IDs from the active store.
-- [ ] Implement [atomic tail extension](architecture/storage-model.md). Replay the current page, preflight a legal suffix and recheck the expected revision. Replace the verified PGN atomically. On capacity failure try a fresh numbered successor before splitting.
-- [ ] Read games in a bounded stream. Decode prefixes, discard unrelated games and previews, then validate all recognized frames. Group compatible revisions by page, verify links in order and map every record to its inclusive ply range. Only the final page of a live stream can grow.
-- [ ] Build a fresh snapshot separately. Publish it only after successful enumeration and resolution. Retain the last valid snapshot with a visible stale status after interrupted scans.
-- [ ] Keep the first cache in memory. A cold start always rebuilds from PGN. Hold validated game bytes for scan results without reusable references.
-- [ ] Use a single process as writer per directory. Acquire an exclusive writer lock on open and release on orderly shutdown. Require confirmed stale-lock recovery after a crash.
+- [x] Implement LocalPgnStore alongside the existing storage subdirectories. Use one PGN per page under `data/demo/games/`. Restrict reads to IDs from the active store.
+- [x] Implement [atomic tail extension](architecture/storage-model.md). Replay the current page, preflight a legal suffix and recheck the expected revision. Replace the verified PGN atomically. On capacity failure try a fresh numbered successor before splitting.
+- [x] Read games in a bounded stream. Decode prefixes, discard unrelated games and previews, then validate all recognized frames. Group compatible revisions by page, verify links in order and map every record to its inclusive ply range. Only the final page of a live stream can grow.
+- [x] Build a fresh snapshot separately. Publish it only after successful enumeration and resolution. Retain the last valid snapshot with a visible stale status after interrupted scans.
+- [x] Keep the first cache in memory. A cold start always rebuilds from PGN. Hold validated game bytes for scan results without reusable references.
+- [x] Use a single process as writer per directory. Acquire an exclusive writer lock on open and release on orderly shutdown. Require confirmed stale-lock recovery after a crash.
 
 ## Worked case
 

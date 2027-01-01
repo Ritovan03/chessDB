@@ -21,11 +21,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Read bits most significant first. Use integer shifts for small choice widths. Track stream position separately from the buffered byte.
-- [ ] Generate normal chess moves, append lower-case promotion suffixes, and sort UCI strings by ASCII code units. Use the same candidate function for both directions.
-- [ ] For n eligible moves take k = floor(log2(n)). Select index equal to the next k bits in the baseline. Apply that move and recompute from the new board.
-- [ ] When n is one, play the forced move with no bit consumption. Fail when n is zero and data remains. Count every ply against the budget.
-- [ ] Zero-fill the last partial choice of each record on the right. Start another record on the very next ply without resetting the position. Record actual consumed bits and padding separately. Decode to the known length until phase 05 provides a sequence of length-delimited frames.
+- [x] Read bits most significant first. Use integer shifts for small choice widths. Track stream position separately from the buffered byte.
+- [x] Generate normal chess moves, append lower-case promotion suffixes, and sort UCI strings by ASCII code units. Use the same candidate function for both directions.
+- [x] For n eligible moves take k = floor(log2(n)). Select index equal to the next k bits in the baseline. Apply that move and recompute from the new board.
+- [x] When n is one, play the forced move with no bit consumption. Fail when n is zero and data remains. Count every ply against the budget.
+- [x] Zero-fill the last partial choice of each record on the right. Start another record on the very next ply without resetting the position. Record actual consumed bits and padding separately. Decode to the known length until phase 05 provides a sequence of length-delimited frames.
 
 ## Worked case
 

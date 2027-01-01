@@ -5,7 +5,7 @@ import { samePage, verifyPage, type PagePlacer, type PageReader, type VerifiedPa
 
 interface PagePlan {
   readonly write: PageWrite
-  readonly verified: Omit<VerifiedPage, 'records'>
+  readonly verified: VerifiedPage
 }
 
 export function planAppend(
@@ -35,7 +35,10 @@ export function planAppend(
     }
 
     // Confirmation runs after a store write and must compare against the original plan.
-    const verified = { key: { ...page.key }, moves: [...page.moves] }
+    const verified = {
+      ...page, key: { ...page.key }, moves: [...page.moves],
+      records: page.records.map((record) => Uint8Array.from(record)),
+    }
     return { write: { key, pgn }, verified }
   }
 

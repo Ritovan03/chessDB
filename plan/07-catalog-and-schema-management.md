@@ -30,11 +30,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Validate identifiers and normalize unquoted names once. Enforce one INT primary key, distinct column names and supported column types. Freeze column order at creation.
-- [ ] Allocate the next positive table ID from the largest observed table ID including dropped tables, within the writer queue. Begin at 1 in a fresh namespace. Fail on overflow.
-- [ ] CREATE opens page 1 with a catalog frame. Publish its verified tail for the first INSERT. Keep each table's board history separate.
-- [ ] During rebuild process all catalog and drop records first. Deduplicate equivalent definitions and quarantine conflicts. Bind rows by table ID and schema version.
-- [ ] Keep historical schema definitions for history views. A recreated table name gets a fresh ID. Reject ALTER TABLE until migration semantics exist.
+- [x] Validate identifiers and normalize unquoted names once. Enforce one INT primary key, distinct column names and supported column types. Freeze column order at creation.
+- [x] Allocate the next positive table ID from the largest observed table ID including dropped tables, within the writer queue. Begin at 1 in a fresh namespace. Fail on overflow.
+- [x] CREATE opens page 1 with a catalog frame. Publish its verified tail for the first INSERT. Keep each table's board history separate.
+- [x] During rebuild process all catalog and drop records first. Deduplicate equivalent definitions and quarantine conflicts. Bind rows by table ID and schema version.
+- [x] Keep historical schema definitions for history views. A recreated table name gets a fresh ID. Reject ALTER TABLE until migration semantics exist.
 
 ## Worked case
 

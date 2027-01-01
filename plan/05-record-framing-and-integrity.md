@@ -37,12 +37,12 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Implement [LDB2](architecture/protocol-v2.md) with a fixed page identity, then one or more frames. The first frame shares its bit cursor with the page prefix. Share one header parser between incremental probes and full decoding.
-- [ ] Buffer just the complete bytes produced by replay, retaining partial bits between moves. Once the header is available, calculate that frame's exact end including its four checksum bytes. Discard only checked padding, reset the bit cursor and resume on the next ply.
-- [ ] Dispatch recognized LDB1, LDB2 and LDI2 prefixes. Skip unrelated games. Separate unsupported versions from malformed recognized games. Reject illegal choices, partial trailing records, an empty page and nonzero padding.
-- [ ] Validate the running CRC over the page prefix and successive bodies before interpreting payloads. Preserve the header's bit ranges for the inspector, including the primary key and metadata.
-- [ ] Keep LDB1 type 0 for arbitrary byte previews. Prevent preview games from entering the catalog. Reserve compressed and multipart flags until phase 13.
-- [ ] Freeze the packed and standalone PGNs as independent fixture inputs. Require an explicit compatibility decision before updating them.
+- [x] Implement [LDB2](architecture/protocol-v2.md) with a fixed page identity, then one or more frames. The first frame shares its bit cursor with the page prefix. Share one header parser between incremental probes and full decoding.
+- [x] Buffer just the complete bytes produced by replay, retaining partial bits between moves. Once the header is available, calculate that frame's exact end including its four checksum bytes. Discard only checked padding, reset the bit cursor and resume on the next ply.
+- [x] Dispatch recognized LDB1, LDB2 and LDI2 prefixes. Skip unrelated games. Separate unsupported versions from malformed recognized games. Reject illegal choices, partial trailing records, an empty page and nonzero padding.
+- [x] Validate the running CRC over the page prefix and successive bodies before interpreting payloads. Preserve the header's bit ranges for the inspector, including the primary key and metadata.
+- [x] Keep LDB1 type 0 for arbitrary byte previews. Prevent preview games from entering the catalog. Reserve compressed and multipart flags until phase 13.
+- [x] Freeze the packed and standalone PGNs as independent fixture inputs. Require an explicit compatibility decision before updating them.
 
 ## Worked case
 

@@ -22,11 +22,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Use node-sql-parser with the MySQL dialect. Translate the AST into a closed internal union. Explicitly reject unimplemented clauses, extra statements and unsupported expressions before any write.
-- [ ] Resolve table and column names using the catalog. Type-check operands. Bind literal values without evaluating generated code.
-- [ ] Route CREATE to catalog creation. Bind INSERT values to the schema, check key uniqueness inside the writer queue and append version 1 for a new key. Extend that table's latest game first. Return a capacity error only after a fresh-page attempt fails.
-- [ ] Plan SELECT as a scan of the current table's logical rows, use typed predicate evaluation and project in requested order. Group reads by page and replay each required game once per snapshot. Keep source references even when the primary key is omitted.
-- [ ] Expose the same engine to the CLI, supporting one statement per invocation and a persistent local data directory. Add SQL fixtures and sample statements under `examples/sql/`.
+- [x] Use node-sql-parser with the MySQL dialect. Translate the AST into a closed internal union. Explicitly reject unimplemented clauses, extra statements and unsupported expressions before any write.
+- [x] Resolve table and column names using the catalog. Type-check operands. Bind literal values without evaluating generated code.
+- [x] Route CREATE to catalog creation. Bind INSERT values to the schema, check key uniqueness inside the writer queue and append version 1 for a new key. Extend that table's latest game first. Return a capacity error only after a fresh-page attempt fails.
+- [x] Plan SELECT as a scan of the current table's logical rows, use typed predicate evaluation and project in requested order. Group reads by page and replay each required game once per snapshot. Keep source references even when the primary key is omitted.
+- [x] Expose the same engine to the CLI, supporting one statement per invocation and a persistent local data directory. Add SQL fixtures and sample statements under `examples/sql/`.
 
 ## Worked case
 

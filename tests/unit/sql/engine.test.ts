@@ -183,6 +183,30 @@ describe('shared database engine', () => {
     expect(engine.read(({ pages }) => pages[0]?.pgn)).toBe(opening)
   })
 
+  it('reconciles an unconfirmed write that left the exact prior page in place', async () => {
+    const store = new MemoryPageStore()
+    const engine = await DatabaseEngine.open({ mode: 'local', store, reader, place })
+    await engine.append(() => append(1))
+    const commit = vi.spyOn(store, 'commit').mockRejectedValueOnce(new Error('Unknown publication outcome'))
+    await expect(engine.append(() => append(2))).rejects.toMatchObject({ code: 'WRITE_UNCERTAIN' })
+    commit.mockRestore()
+    await engine.rebuild()
+    expect(engine.status()).toMatchObject({ state: 'ready', reconciliation: 'not-applied' })
+    expect(await engine.append(() => append(2))).toMatchObject({ pgn: extension })
+  })
+
+  it('keeps writes blocked when recovery matches neither the previous tail nor the intended append', async () => {
+    const store = new MemoryPageStore()
+    const engine = await DatabaseEngine.open({ mode: 'local', store, reader, place })
+    await engine.append(() => append(1))
+    const [expected] = await collect(store)
+    vi.spyOn(store, 'commit').mockRejectedValueOnce(new Error('Unknown publication outcome'))
+    await expect(engine.append(() => append(2))).rejects.toMatchObject({ code: 'WRITE_UNCERTAIN' })
+    await store.commit(expected!, [{ key, pgn: rewritten }])
+    await expect(engine.rebuild()).rejects.toMatchObject({ code: 'WRITE_UNCERTAIN' })
+    expect(engine.status()).toMatchObject({ state: 'blocked', reconciliation: null })
+  })
+
   it.each([
     ['1. h4 *', 'UNSUPPORTED_PROTOCOL'], ['1. e4 *', 'INVALID_DATA'],
   ])('reports recognized unusable games separately (%s)', async (pgn, code) => {

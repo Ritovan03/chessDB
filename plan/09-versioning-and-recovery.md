@@ -23,11 +23,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Serialize primary-key mutations. Look up the current version inside the queue, apply typed changes to a complete row and append its successor. Return zero affected for an absent UPDATE or DELETE.
-- [ ] Encode deletion as an empty tombstone with a higher version. Reinsert a deleted key at the next version. Assign a table drop its own catalog event.
-- [ ] Resolve by table, key and version independently of scan order. Deduplicate physical snapshots first. Walk each validated page chain in order and reject version gaps, repeats inside a chain and conflicts.
-- [ ] Treat recognized corrupt or incomplete newer writes as recovery issues. Avoid silently returning an older value. If a damaged identity cannot be trusted, mark the snapshot incomplete.
-- [ ] Publish a new snapshot after durable append and verification. Reconcile uncertain outcomes by comparing the expected prefix and newly appended records before allowing another mutation.
+- [x] Serialize primary-key mutations. Look up the current version inside the queue, apply typed changes to a complete row and append its successor. Return zero affected for an absent UPDATE or DELETE.
+- [x] Encode deletion as an empty tombstone with a higher version. Reinsert a deleted key at the next version. Assign a table drop its own catalog event.
+- [x] Resolve by table, key and version independently of scan order. Deduplicate physical snapshots first. Walk each validated page chain in order and reject version gaps, repeats inside a chain and conflicts.
+- [x] Treat recognized corrupt or incomplete newer writes as recovery issues. Avoid silently returning an older value. If a damaged identity cannot be trusted, mark the snapshot incomplete.
+- [x] Publish a new snapshot after durable append and verification. Reconcile uncertain outcomes by comparing the expected prefix and newly appended records before allowing another mutation.
 
 ## Worked case
 
