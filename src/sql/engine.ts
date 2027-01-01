@@ -2,6 +2,7 @@ import { DatabaseError } from '../errors.js'
 import { recoverDatabase, type DatabaseState, type RecoveryFrame } from '../catalog/rebuild/database-state.js'
 import { samePage, verifyPage, type PagePlacer, type PageReader, type VerifiedPage } from '../records/framing/page.js'
 import { planAppend } from '../records/framing/page-planner.js'
+import { planObject } from '../records/chunks/plan.js'
 import { reconcileAppend, type UncertainAppend } from '../records/versions/reconcile.js'
 import { scanDatabase, type ScanReport } from '../storage/discovery/rebuild.js'
 import type { GameReference, GameStore, LocalPageStore, PageKey, StoredGame } from '../storage/game-store.js'
@@ -28,7 +29,7 @@ export interface AppendRecord {
 }
 
 export type DatabaseOptions = { reader: PageReader } & (
-  | { mode: 'local'; store: LocalPageStore; place: PagePlacer }
+  | { mode: 'local'; store: LocalPageStore; place: PagePlacer; largeRecords?: { compress: boolean; maxPlies?: number } }
   | { mode: 'lichess'; store: GameStore }
 )
 
@@ -67,14 +68,19 @@ export class DatabaseEngine {
   #issue: DatabaseError | null = null
   #report: ScanReport | null = null
   #stale = false
+  #verified = false
   #uncertain: UncertainAppend | null = null
   #reconciliation: 'applied' | 'not-applied' | null = null
 
   private constructor(private readonly options: DatabaseOptions) {}
 
-  static async open(options: DatabaseOptions): Promise<DatabaseEngine> {
+  static async open(options: DatabaseOptions, allowBlocked = false): Promise<DatabaseEngine> {
     const engine = new DatabaseEngine(options)
-    await engine.rebuild()
+    try {
+      await engine.rebuild()
+    } catch (error) {
+      if (!allowBlocked || engine.#issue !== error) throw error
+    }
     return engine
   }
 
@@ -88,10 +94,13 @@ export class DatabaseEngine {
     return { state, issue: this.#issue, report: this.#report, lastVerified: this.#snapshot, reconciliation: this.#reconciliation } as const
   }
 
-  async execute(sql: string): Promise<QueryResult> {
+  async execute(sql: string, observe?: (snapshot: ReadSnapshot) => void, rowLimit?: number): Promise<QueryResult> {
     const statement = parseSql(sql)
-    if (statement.kind === 'select') return this.read(({ database }) => selectRows(database, statement))
-    const page = await this.append(({ database }) => bindMutation(database, statement))
+    if (statement.kind === 'select') return this.read((snapshot) => {
+      observe?.(snapshot)
+      return selectRows(snapshot.database, statement, rowLimit)
+    })
+    const page = await this.append(({ database }) => bindMutation(database, statement), observe)
     const header = page?.frames?.at(-1)?.header
     if (page && header && (header.kind === 'row' || header.kind === 'delete')) {
       return {
@@ -102,35 +111,42 @@ export class DatabaseEngine {
     return { columns: [], rows: [], affected: 0 }
   }
 
-  append(bind: (snapshot: ReadSnapshot) => AppendRecord | null): Promise<SnapshotPage | null> {
+  append(bind: (snapshot: ReadSnapshot) => AppendRecord | null, observe?: (snapshot: ReadSnapshot) => void): Promise<SnapshotPage | null> {
     return this.#enqueue(async () => {
       const { options } = this
       if (options.mode !== 'local') throw new DatabaseError('READ_ONLY', 'Published collections are read-only')
       const snapshot = this.read((current) => current)
       const operation = bind(snapshot)
-      if (!operation) return null
+      if (!operation) {
+        observe?.(snapshot)
+        return null
+      }
 
       const tail = activeTail(snapshot.pages, operation.stream)
-      const { write, verified } = planAppend(operation.stream, operation.record, tail, options.place, options.reader)
-      const previousPages = snapshot.pages.filter((existing) => !samePage(existing.key, verified.key))
+      const plan = options.largeRecords
+        ? planObject(operation.stream, operation.record, tail, options.place, options.reader, options.largeRecords)
+        : [planAppend(operation.stream, operation.record, tail, options.place, options.reader)]
+      const previousPages = snapshot.pages.filter((existing) => !samePage(existing.key, plan[0]!.write.key))
       // Validate typed records before publishing a page that has passed frame checks.
-      const database = recoverDatabase([...previousPages, snapshotPage(verified, write)])
-      let page: SnapshotPage
+      const database = recoverDatabase([...previousPages, ...plan.map(({ verified, write }) => snapshotPage(verified, write))])
+      const confirmed: SnapshotPage[] = []
       let committed = false
       try {
-        const references = await options.store.commit(storageTail(tail), [write])
+        const references = await options.store.commit(storageTail(tail), plan.map(({ write }) => write))
         committed = true
-        const [reference] = references
-        if (references.length !== 1 || reference?.store !== 'local') {
+        if (references.length !== plan.length || references.some(({ store }) => store !== 'local')) {
           throw new DatabaseError('INVALID_DATA', 'Local commit returned an invalid game reference')
         }
-        const pgn = await options.store.get(reference)
-        const stored = pgn === write.pgn ? verified : verifyPage(options.reader, pgn)
-        if (!samePage(stored.key, verified.key) || stored.moves.length !== verified.moves.length ||
-            stored.moves.some((move, index) => move !== verified.moves[index])) {
-          throw new DatabaseError('INVALID_DATA', 'Stored game differs from the verified plan')
+        for (const [index, { write, verified }] of plan.entries()) {
+          const reference = references[index]!
+          const pgn = await options.store.get(reference)
+          const stored = pgn === write.pgn ? verified : verifyPage(options.reader, pgn)
+          if (!samePage(stored.key, verified.key) || stored.moves.length !== verified.moves.length ||
+              stored.moves.some((move, index) => move !== verified.moves[index])) {
+            throw new DatabaseError('INVALID_DATA', 'Stored game differs from the verified plan')
+          }
+          confirmed.push(snapshotPage(stored, { pgn, reference }))
         }
-        page = snapshotPage(stored, { pgn, reference })
       } catch (cause) {
         if (!committed && cause instanceof DatabaseError) {
           if (cause.code === 'STALE_WRITE') {
@@ -140,14 +156,15 @@ export class DatabaseEngine {
           if (cause.code === 'STALE_WRITE' || cause.code === 'STORAGE_UNAVAILABLE' ||
               cause.code === 'INVALID_DATA' || cause.code === 'UNSUPPORTED_PROTOCOL') throw cause
         }
-        this.#uncertain = { prior: tail, planned: verified }
+        this.#uncertain = { prior: tail, planned: plan.map(({ verified }) => verified) }
         this.#reconciliation = null
         this.#issue = new DatabaseError('WRITE_UNCERTAIN', 'Rebuild the database before retrying the write', { cause })
         throw this.#issue
       }
 
-      this.#snapshot = Object.freeze({ pages: Object.freeze([...previousPages, page]), database })
-      return page
+      this.#snapshot = Object.freeze({ pages: Object.freeze([...previousPages, ...confirmed]), database })
+      observe?.(this.#snapshot)
+      return confirmed.at(-1)!
     })
   }
 
@@ -167,8 +184,9 @@ export class DatabaseEngine {
           this.#uncertain = null
         }
         this.#snapshot = Object.freeze({ pages: snapshotPages, database })
+        this.#verified = true
       } catch (cause) {
-        this.#stale = this.#uncertain === null && (this.#stale || this.#issue === null)
+        this.#stale = this.#uncertain === null && this.#verified
         this.#issue = cause instanceof DatabaseError ? cause : new DatabaseError('INVALID_DATA', 'Recovery failed', { cause })
         const issues = report.complete ? [...report.issues, { code: this.#issue.code, detail: this.#issue.message }] : report.issues
         this.#report = Object.freeze({ ...report, complete: false, issues: Object.freeze(issues.map((issue) => Object.freeze(issue))) })

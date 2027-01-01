@@ -16,6 +16,7 @@ export interface RowLocation {
 interface VersionOrigin {
   readonly source: RowRef
   readonly location: RowLocation
+  readonly locations?: readonly RowLocation[]
 }
 
 export type RowVersion = VersionOrigin & (

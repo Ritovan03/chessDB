@@ -36,7 +36,7 @@ export class MoveReplay {
     this.board.move(move)
     this.moves.push(move.lan)
     return {
-      ply: this.moves.length, uci: move.lan, san: move.san, index, width,
+      ply: this.moves.length, uci: move.lan, san: move.san, index, width, eligibleMoveCount: candidates.length,
       value: index % 2 ** width, startBit, endBit: startBit + width, padding: 0,
     }
   }

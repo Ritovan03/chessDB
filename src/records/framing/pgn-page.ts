@@ -3,7 +3,7 @@ import { crc32 } from 'node:zlib'
 import { DatabaseError } from '../../errors.js'
 import { renderPgn } from '../../codec/pgn/game.js'
 import { MoveReplay, SegmentReplay } from '../../codec/pgn/replay.js'
-import { CapacityError, MAX_PLIES, placeSegment, type MoveTrace } from '../../codec/moves/segments.js'
+import { CapacityError, MAX_ATTEMPTS, MAX_PLIES, placeSegment, type MoveTrace } from '../../codec/moves/segments.js'
 import { ByteWriter, readUvar } from '../serialization/bytes.js'
 import { SerializationError } from '../serialization/serialization-error.js'
 import {
@@ -44,6 +44,7 @@ class FrameCursor {
 export interface PageRecord {
   header: FrameHeader
   payload: Uint8Array
+  payloadStartBit: number
   ordinal: number
   firstPly: number
   lastPly: number
@@ -113,7 +114,8 @@ export function encodePagePrefix(header: PageHeader): Uint8Array {
 
 function checkPlacement(page: PageHeader, header: FrameHeader, ordinal: number): void {
   if ((page.stream === 'index') !== (header.kind === 'index')) invalidFrame('Record belongs to a different stream')
-  if (page.stream === 'data' && ((page.page === 1 && ordinal === 1) !== (header.kind === 'catalog'))) {
+  if (header.count > 1 && ordinal !== 1) invalidFrame('Multipart record must start on a fresh page')
+  if (page.stream === 'data' && ((page.page === 1 && ordinal === 1) !== (header.kind === 'catalog' && header.chunk === 0))) {
     invalidFrame('Catalog must start the first data page')
   }
 }
@@ -132,6 +134,7 @@ function replayPage(pgn: string): { decoded: DecodedPage; board: Chess } {
     const start = cursor.offset
     const headerSpans: HeaderSpan[] = []
     const { header: frame } = readFrameHeader(cursor, headerSpans)
+    const payloadStartBit = cursor.offset * 8
     const payload = cursor.readBytes(frame.payloadLength)
     const body = cursor.between(start)
     const stored = readU32(cursor)
@@ -141,7 +144,7 @@ function replayPage(pgn: string): { decoded: DecodedPage; board: Chess } {
     const ordinal = frames.length + 1
     checkPlacement(header, frame, ordinal)
     frames.push({
-      header: frame, payload, ordinal, firstPly, lastPly: replay.moves.length,
+      header: frame, payload, payloadStartBit, ordinal, firstPly, lastPly: replay.moves.length,
       checksum, headerSpans, trace: cursor.bits.trace,
     })
     records.push(body)
@@ -176,7 +179,7 @@ export const pageReader: PageReader = {
   verify: decodePage,
 }
 
-export const placePage: PagePlacer = (key, body, predecessor) => {
+export const placePage: PagePlacer = (key, body, predecessor, budget) => {
   const frame = parseRecord(body)
   const prior = predecessor === null ? null : replayPage(predecessor)
   const extension = prior !== null && samePage(prior.decoded.key, key)
@@ -194,11 +197,15 @@ export const placePage: PagePlacer = (key, body, predecessor) => {
   const running = extension ? prior.decoded.details.finalCrc : crc32(prefix)
   const bytes = Buffer.concat([prefix, body, u32(crc32(body, running))])
   // Even a position with 255 legal moves cannot carry more than seven bits.
-  const availablePlies = MAX_PLIES - (extension ? prior.decoded.moves.length : 0)
+  const maxPlies = budget?.maxPlies ?? MAX_PLIES
+  const availablePlies = maxPlies - (extension ? prior.decoded.moves.length : 0)
   if (bytes.length * 8 > availablePlies * 7) return null
   const board = extension ? prior.board : new Chess()
   try {
-    placeSegment(board, bytes)
+    placeSegment(board, bytes, budget ? {
+      maxPlies, maxAttempts: Math.min(MAX_ATTEMPTS, budget.remaining),
+      onAttempts: (attempts) => { budget.remaining -= attempts },
+    } : {})
   } catch (error) {
     if (error instanceof CapacityError) return null
     throw error

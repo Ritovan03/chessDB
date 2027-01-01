@@ -25,11 +25,17 @@ export function verifyPage(reader: PageReader, pgn: string): VerifiedPage {
   }
 }
 
+export interface PlacementBudget {
+  remaining: number
+  maxPlies?: number
+}
+
 /** Continue on an equal page key, or use the predecessor to link a fresh board. Null means no fit. */
 export type PagePlacer = (
   key: PageKey,
   record: Uint8Array,
   predecessor: string | null,
+  budget?: PlacementBudget,
 ) => string | null
 
 export function samePage(left: PageKey, right: PageKey): boolean {

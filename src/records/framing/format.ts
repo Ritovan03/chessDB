@@ -15,7 +15,12 @@ export interface FrameHeader {
   chunk: number
   count: number
   payloadLength: number
+  originalLength?: number
+  wholeCrc?: number
 }
+
+export const MAX_PARTS = 256
+export const MAX_OBJECT_BYTES = 1024 * 1024
 
 export interface HeaderSpan {
   field: string
@@ -63,11 +68,15 @@ export function readFrameHeader(
   if (!kind || (!legacy && kind === 'preview')) invalidFrame('Invalid frame kind')
   const flags = byte('flags')
   if (flags & ~3) invalidFrame('Reserved frame flags')
-  if (flags) throw new DatabaseError('UNSUPPORTED_PROTOCOL', 'Compressed or multipart frames require a newer reader')
+  if (legacy && flags) throw new DatabaseError('UNSUPPORTED_PROTOCOL', 'Compressed or multipart legacy frames are unsupported')
   const tableId = legacy ? uvar('tableId') : undefined
-  const header = {
+  const header: FrameHeader = {
     kind, flags, schemaVersion: uvar('schemaVersion'), rowId: uvar('rowId'), version: uvar('version'),
     chunk: uvar('chunk'), count: uvar('count'), payloadLength: uvar('payloadLength'),
+  }
+  if (flags) {
+    header.originalLength = uvar('originalLength')
+    header.wholeCrc = readField(cursor, spans, 'wholeCrc', () => readU32(cursor))
   }
   checkFrame(header)
   if (legacy) {
@@ -77,8 +86,12 @@ export function readFrameHeader(
 }
 
 function checkFrame(header: FrameHeader): void {
-  const { kind, schemaVersion, rowId, version, chunk, count, payloadLength } = header
-  if (chunk !== 0 || count !== 1 || payloadLength > 1024 * 1024) invalidFrame('Invalid frame bounds')
+  const { kind, flags, schemaVersion, rowId, version, chunk, count, payloadLength, originalLength, wholeCrc } = header
+  if (flags & ~3 || chunk >= count || count > MAX_PARTS || Boolean(flags & 2) !== (count > 1) ||
+      payloadLength > MAX_OBJECT_BYTES) invalidFrame('Invalid frame bounds')
+  if (flags && (!originalLength || originalLength > MAX_OBJECT_BYTES || !payloadLength ||
+      (!(flags & 1) && payloadLength >= originalLength) || wholeCrc === undefined ||
+      !Number.isInteger(wholeCrc) || wholeCrc < 0 || wholeCrc > 0xffff_ffff)) invalidFrame('Invalid whole-record bounds')
   if (kind === 'preview') {
     if (schemaVersion || rowId || version) invalidFrame('Invalid preview identity')
     return
@@ -91,23 +104,29 @@ function checkFrame(header: FrameHeader): void {
   if ((kind === 'catalog' && version !== 1) || (kind === 'drop' && version !== 2)) {
     invalidFrame('Invalid catalog event version')
   }
-  if ((kind === 'delete' || kind === 'drop') && payloadLength !== 0) invalidFrame('Tombstone has a payload')
+  if ((kind === 'delete' || kind === 'drop') && (payloadLength !== 0 || flags)) invalidFrame('Tombstone has a payload')
   if ((kind === 'catalog' || kind === 'index') && payloadLength === 0) invalidFrame('Metadata payload is empty')
 }
 
-export type RecordInput = Pick<FrameHeader, 'schemaVersion' | 'rowId' | 'version'> & {
+export type RecordInput = Pick<FrameHeader, 'schemaVersion' | 'rowId' | 'version'> &
+  Partial<Pick<FrameHeader, 'chunk' | 'count' | 'flags' | 'originalLength' | 'wholeCrc'>> & {
   kind: Exclude<FrameKind, 'preview'>
   payload: Uint8Array
 }
 
 export function encodeRecord(record: RecordInput): Uint8Array {
   const writer = new ByteWriter()
+  const { flags = 0, chunk = 0, count = 1 } = record
+  checkFrame({ ...record, flags, chunk, count, payloadLength: record.payload.length })
   writer.writeUint8(kinds.indexOf(record.kind))
-  writer.writeUint8(0)
-  for (const value of [record.schemaVersion, record.rowId, record.version, 0, 1, record.payload.length]) {
+  writer.writeUint8(flags)
+  for (const value of [record.schemaVersion, record.rowId, record.version, chunk, count, record.payload.length]) {
     writer.writeUvar(value)
   }
-  checkFrame({ ...record, flags: 0, chunk: 0, count: 1, payloadLength: record.payload.length })
+  if (flags) {
+    writer.writeUvar(record.originalLength!)
+    writer.writeBytes(u32(record.wholeCrc!))
+  }
   writer.writeBytes(record.payload)
   return writer.finish()
 }

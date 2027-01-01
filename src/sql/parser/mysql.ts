@@ -154,7 +154,17 @@ function predicate(value: unknown, strings: readonly string[]): Predicate {
 function translate(node: Node, strings: readonly string[]): Statement {
   switch (node.type) {
     case 'create': {
-      if (node.keyword !== 'table') unsupported('Only CREATE TABLE is supported')
+      if (node.keyword === 'index') {
+        fields(node, 'CREATE INDEX', ['type', 'keyword', 'index', 'on_kw', 'table', 'index_columns'])
+        const target = object(node.table, 'indexed table')
+        fields(target, 'Indexed table', ['table'])
+        const columns = list(node.index_columns, 'index column')
+        if (columns.length !== 1) unsupported('Use one index column')
+        const indexed = object(columns[0], 'index column')
+        fields(indexed, 'Index column', ['type', 'column'])
+        return { kind: 'create-index', table: identifier(target.table), name: identifier(node.index), column: column(indexed) }
+      }
+      if (node.keyword !== 'table') unsupported('Use CREATE TABLE or CREATE INDEX')
       fields(node, 'CREATE TABLE', ['type', 'keyword', 'table', 'create_definitions'])
       let primaryKey = -1
       const columns = list(node.create_definitions, 'column definitions').map((entry, index): Column => {
