@@ -21,11 +21,11 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Support one named index per table on a single non-key column. Start with a sorted snapshot of typed keys, logical row IDs and versions encoded as index records.
+- [ ] Support one named index per table on a single non-key column. Start with a sorted snapshot of typed keys, logical row IDs and versions encoded as index records. Keep them on an independent LDI2 page chain per table. Extend its active game using the same legal-turn rules.
 - [ ] Order entries by typed key then row ID. Use binary search for the equal-key interval. Prefer a direct primary-key lookup when the condition specifies it.
 - [ ] Commit row mutations first. Mark derived index state dirty when rows change. Rebuild a replacement snapshot from authoritative rows and append it separately.
 - [ ] On startup validate index coverage against every current live row and its key/version. Reject stale, incomplete or conflicting snapshots. Use a scan until verified coverage exists.
-- [ ] Recheck candidate versions, tombstones and the entire predicate. Record access path, decoded games, candidate count and returned rows for comparisons.
+- [ ] Map matching row references to their page spans and group by page revision to avoid repeated replay. Recheck candidate versions, tombstones and the entire predicate. Record access path, decoded games, candidate count and returned rows for comparisons.
 
 ## Worked case
 
@@ -34,6 +34,7 @@ An age index contains ids 1 and 3 for age 21. Update id 1 to 22 and interrupt in
 ## Deterministic checks
 
 - Compare indexed and forced-scan result sets on seeded mutations, including missing entries and repeated keys.
+- Verify two matching rows on the same page require one cold replay of that page. Check a newer version on another page invalidates the old location.
 - Drop individual index games from fixture collections. Confirm correct recovery and no duplicated results.
 - Measure cold rebuild cost and warm query work separately. Include updates that make a nonmatch become a match.
 

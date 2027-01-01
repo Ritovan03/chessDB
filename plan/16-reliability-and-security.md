@@ -28,11 +28,12 @@ flowchart LR
 
 ## Worked case
 
-A newer game has a broken checksum while an older version is intact. Rebuilding must report the damaged candidate. Retain any last verified snapshot as visibly stale, block new writes and require recovery before claiming current results.
+A later record on the same page has a broken checksum while an older version is intact. Rebuilding must report the damaged candidate. Retain any last verified snapshot as visibly stale, block new writes and require recovery before claiming current results.
 
 ## Deterministic checks
 
 - Inject each high-priority fault in the risk register and verify the advertised error and state transition.
+- Inject a shortened page, missing predecessor, valid divergent fork, uncertain atomic replacement and missing last page. Document which losses require an independent checkpoint to detect.
 - Check the original snapshot after a failed rebuild and compare recovered records after restoring complete PGNs.
 - Run request-size, decompression, search-budget and frontend escaping cases offline.
 

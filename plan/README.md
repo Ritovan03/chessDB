@@ -6,13 +6,27 @@ The goal is a local SQL playground where a reader can click a value, see its exa
 
 **Start with [Phase 00](00-project-foundation.md).** For each phase read its prerequisites, follow the implementation checklist and save verification evidence in the milestone tracker. Keep changes in the listed repository work areas. Run `node scripts/verify-scaffold.mjs` from the repository root for the current scaffold check.
 
+## How a table grows
+
+Each table starts its own chess game. CREATE plays the first moves. Each INSERT, UPDATE or DELETE continues from the current position, choosing legal moves for the new data. SELECT replays or reads the validated results without playing a move. A **page** is one game. A **record** is one operation inside it, or one part of an oversized operation.
+
+```text
+Table 42     Page 1, one continuous game              Page 2, fresh board
+             CREATE → INSERT → INSERT → INSERT   →    UPDATE → DELETE
+Plies        1–87     88–134   135–182  183–239       1–62     63–83
+```
+
+These ranges come from [two replayed PGNs](examples/table-pages.md). They depend on the bytes and board history. See also the [Students walkthrough](examples/students.md). A new page starts only when continuing the current one cannot safely accommodate the next record. Splitting one oversized value across pages is a separate fallback.
+
+The initial application targets [LDB2](architecture/protocol-v2.md). [LDB1](architecture/protocol-v1.md) retains the original isolated codec examples. This choice updates the PDF's one-game-per-row prototype while retaining its requirement that moves carry everything needed for recovery.
+
 ## Understand the design
 
 | Question | Reference | Worked example |
 |---|---|---|
 | How does a SQL value become a legal game? | [Write path](architecture/write-path.md) | [INSERT to PGN](examples/insert-end-to-end.md) |
 | How can SELECT find stored games? | [Read path](architecture/read-path.md) | [Filter, project and locate](examples/select-end-to-end.md) |
-| How does a byte span moves? | [Wire format and codec](architecture/protocol-v1.md) | [Bit boundaries](examples/multi-move-encoding.md) |
+| How does a byte span moves? | [Wire format and codec](architecture/protocol-v2.md) | [Bit boundaries](examples/multi-move-encoding.md) |
 | Can the moves recover bytes without tags? | [Safety and replay](04-game-safety-and-pgn.md) | [HELLO WORLD](examples/hello-world-roundtrip.md) |
 | What survives a restart? | [Storage model](architecture/storage-model.md) | [Catalog reconstruction](examples/database-reconstruction.md) |
 | How do updates and deletes work? | [SQL subset](architecture/sql-support.md) | [Row history](examples/update-and-delete.md) |
@@ -28,8 +42,8 @@ The goal is a local SQL playground where a reader can click a value, see its exa
 | 02 | [Binary serialization](02-binary-serialization.md) | Typed bytes and field ranges |
 | 03 | [Bitstream and move codec](03-bitstream-and-move-codec.md) | HELLO WORLD and variable-width choices |
 | 04 | [Game safety and PGN](04-game-safety-and-pgn.md) | Legal replay, bounded search and padding |
-| 05 | [Record framing and integrity](05-record-framing-and-integrity.md) | Self-describing LDB1 games |
-| 06 | [Local storage and discovery](06-local-storage-and-discovery.md) | Durable local PGNs and a clean scan |
+| 05 | [Record framing and integrity](05-record-framing-and-integrity.md) | Multiple verified records per legal game |
+| 06 | [Local storage and discovery](06-local-storage-and-discovery.md) | Atomic page extension, rollover and cold scan |
 | 07 | [Catalog and schema management](07-catalog-and-schema-management.md) | Table names and schemas recovered from games |
 | 08 | [SQL engine and query execution](08-sql-engine-and-query-execution.md) | CREATE, INSERT and filtered SELECT |
 | 09 | [Versioning and recovery](09-versioning-and-recovery.md) | UPDATE, DELETE and reliable rebuild |
@@ -55,4 +69,4 @@ Follow the [repository ownership map](architecture/system-overview.md). The exis
 
 ## Scope of v1
 
-One writer owns one active local directory or selected Lichess account. Default to exact, uncompressed field tracing. Keep network tests opt-in. Defer multiple writers, distributed transactions, joins, schema migrations and engine-guided move selection until the local protocol and recovery behavior are established.
+One writer owns a local directory. Opt-in Lichess publishing stores immutable page snapshots for remote reads and restoration. Default to exact, uncompressed field tracing. Keep network tests opt-in. Defer multiple writers, distributed transactions, joins, schema migrations and engine-guided move selection until the local protocol and recovery behavior are established.

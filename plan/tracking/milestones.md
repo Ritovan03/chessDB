@@ -11,14 +11,14 @@ The roadmap is documentation. Every runtime milestone starts as planned. Change 
 | [02](../02-binary-serialization.md) | Exact typed bytes | Planned | — |
 | [03](../03-bitstream-and-move-codec.md) | Raw byte recovery | Planned | — |
 | [04](../04-game-safety-and-pgn.md) | Legal PGN replay | Planned | — |
-| [05](../05-record-framing-and-integrity.md) | Framed reference games | Planned | — |
-| [06](../06-local-storage-and-discovery.md) | Cold local scan | Planned | — |
+| [05](../05-record-framing-and-integrity.md) | Multiple checked records on one board | Planned | — |
+| [06](../06-local-storage-and-discovery.md) | Atomic page extension, rollover and cold scan | Planned | — |
 | [07](../07-catalog-and-schema-management.md) | Rebuilt table bindings | Planned | — |
 | [08](../08-sql-engine-and-query-execution.md) | Filtered SELECT | Planned | — |
 | [09](../09-versioning-and-recovery.md) | Recovered CRUD history | Planned | — |
 | [10](../10-backend-api.md) | Versioned HTTP results | Planned | — |
 | [11](../11-frontend-and-move-visualization.md) | Local visual demo | Planned | — |
-| [12](../12-lichess-integration.md) | Remote feasibility verdict | Planned | — |
+| [12](../12-lichess-integration.md) | Snapshot publication and recovery verdict | Planned | — |
 | [13](../13-compression-and-chunking.md) | Complete multipart recovery | Planned | — |
 | [14](../14-indexing-and-query-optimization.md) | Indexed and scan parity | Planned | — |
 | [15](../15-testing-and-benchmarks.md) | Reproducible measurements | Planned | — |
@@ -28,6 +28,7 @@ The roadmap is documentation. Every runtime milestone starts as planned. Change 
 ## Demonstration checkpoints
 
 - **First byte proof, 03–05.** Compare a known message, legal game and header-free replay against independently recorded bytes.
+- **First growing game, 05–06.** Verify [table 42](../examples/table-pages.md) across both games, including an INSERT that begins with Black, and exercise failed extension without mutating the prefix.
 - **First recoverable database, 06–09.** Run SQL, reopen with empty cache and compare live rows and historical versions.
 - **First user demo, 10–11.** Click a projected value, inspect its source game, then navigate from a move back to bits and fields.
 - **Research assessment, 12–16.** Record remote limitations, large-row behavior, index correctness and measured performance.

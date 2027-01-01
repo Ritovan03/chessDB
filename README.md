@@ -27,12 +27,12 @@ The [research and architecture document](LichessDB_Research_and_Architecture.pdf
 2. Add the versioned record frame, including logical IDs, payload length, and checksum.
 3. Ensure the move encoder can finish its payload without premature game termination.
 4. Verify that a locally generated PGN preserves the move sequence after parsing, including with custom metadata removed.
-5. Import and export a single demo PGN through Lichess and verify exact payload recovery.
-6. Discover imported records by move prefix and rebuild the catalog and current row state.
-7. Implement the initial SQL CRUD subset with scan-based reads, append-only updates, and tombstones.
-8. Store a secondary index in encoded games and compare indexed lookups with full scans.
+5. Extend the current game with verified records and recover linked pages after restart.
+6. Run local SQL CRUD and inspect the legal turns behind a selected value.
+7. Test opt-in Lichess snapshot publication, export and discovery.
+8. Handle oversized records and compare secondary index lookups with full scans.
 
-Start with one game per row. Chunking is reserved for payloads that outgrow a single game.
+[The roadmap](plan/README.md) uses one growing chess game per active table page. CREATE encodes the schema. Later writes extend the same legal mainline, preserving previous moves. When a record cannot fit safely, continue on a linked game from the initial position. [See three inserts in one game](plan/examples/table-pages.md).
 
 ## Development checks
 

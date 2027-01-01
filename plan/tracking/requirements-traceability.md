@@ -2,7 +2,7 @@
 
 [Roadmap](../README.md) · [Research and architecture PDF](../../LichessDB_Research_and_Architecture.pdf) · [Acceptance checks](acceptance-checklist.md)
 
-Section numbers refer to the source PDF. Phase numbers refer to the roadmap.
+Section numbers refer to the source PDF. Phase numbers refer to the roadmap. [ADR-009](../decisions/ADR-009-table-pages.md) updates the PDF's physical layout. One table can span several PGNs, with multiple records sharing each legal game.
 
 | PDF section | Design requirement | Phases | Evidence to collect |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Section numbers refer to the source PDF. Phase numbers refer to the roadmap.
 | 14 · API integration | Import, export, authentication and backoff | 12 | Mock suite and remote verdict |
 | 15 · Risks | Service, visibility, conflict and corruption | 16 | Fault injection and limitations |
 | 16 · Prototype sequence | Demonstrate milestones A–H | 03–14 | Crosswalk below |
-| 17 · Worked INSERT | Store Ritovan, id 1, age 21 | 02, 05, 08, 11 | [Row game](../examples/insert-end-to-end.md) |
+| 17 · Worked INSERT | Store Ritovan, id 1, age 21 | 02, 05, 08, 11 | [Row in a shared game](../examples/insert-end-to-end.md) |
 | 18 · Final recommendation | Moves alone and scan-first execution | 06–09, 17 | Cache-free walkthrough |
 | 19 · References | Verify current external behavior | 12, 17 | Dated [research notes](research-questions.md) |
 
@@ -34,9 +34,11 @@ A maps to 03, B to 05, C and D to 04, E to 12, F to 06–07 and 12, G to 08–09
 
 | Requirement | Design | Evidence |
 |---|---|---|
+| Continue a game for later SQL writes | [LDB2](../architecture/protocol-v2.md) | [Replayed table pages](../examples/table-pages.md) |
+| Preserve valid turns across multiple games | [Write policy](../architecture/write-path.md) | [Students rollover](../examples/students.md) |
 | Explain how SELECT finds games | [Read path](../architecture/read-path.md) | [Query example](../examples/select-end-to-end.md) |
 | Trace fields and moves in both directions | [UI contract](../architecture/ui-interactions.md) | Shared-move and history tests |
-| Handle variable bit widths | [Protocol](../architecture/protocol-v1.md) | [Multi-move trace](../examples/multi-move-encoding.md) |
+| Handle variable bit widths | [Protocol](../architecture/protocol-v2.md) | [Multi-move trace](../examples/multi-move-encoding.md) |
 | Support records across games | [Phase 13](../13-compression-and-chunking.md) | [Part assembly](../examples/multi-game-record.md) |
 | Keep verification reproducible | [Acceptance matrix](acceptance-checklist.md) | Seeded offline checks |
 | Retain the existing repository layout | [Module map](../architecture/system-overview.md) | Review work areas at each phase |

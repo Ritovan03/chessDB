@@ -25,7 +25,7 @@ flowchart LR
 - [ ] Generate normal chess moves, append lower-case promotion suffixes, and sort UCI strings by ASCII code units. Use the same candidate function for both directions.
 - [ ] For n eligible moves take k = floor(log2(n)). Select index equal to the next k bits in the baseline. Apply that move and recompute from the new board.
 - [ ] When n is one, play the forced move with no bit consumption. Fail when n is zero and data remains. Count every ply against the budget.
-- [ ] Zero-fill the last partial choice on the right. Record actual consumed bits and padding separately. Decode to the known length until phase 05 provides a self-describing frame.
+- [ ] Zero-fill the last partial choice of each record on the right. Start another record on the very next ply without resetting the position. Record actual consumed bits and padding separately. Decode to the known length until phase 05 provides a sequence of length-delimited frames.
 
 ## Worked case
 
@@ -41,6 +41,6 @@ flowchart LR
 
 The bit cursor passes exhaustive byte cases and can account for every consumed bit. Safety and replay now build on a known mapping.
 
-**References** [multi move encoding](examples/multi-move-encoding.md) · [protocol v1](architecture/protocol-v1.md)
+**References** [multi move encoding](examples/multi-move-encoding.md) · [LDB2 protocol](architecture/protocol-v2.md)
 
 Next guide → [04-game-safety-and-pgn](04-game-safety-and-pgn.md)

@@ -25,9 +25,9 @@ flowchart LR
 
 - [ ] Serialize primary-key mutations. Look up the current version inside the queue, apply typed changes to a complete row and append its successor. Return zero affected for an absent UPDATE or DELETE.
 - [ ] Encode deletion as an empty tombstone with a higher version. Reinsert a deleted key at the next version. Assign a table drop its own catalog event.
-- [ ] Resolve by table, key and version independently of scan order. Collapse byte-identical duplicates, surface different content at the same version and block ambiguous keys.
+- [ ] Resolve by table, key and version independently of scan order. Deduplicate physical snapshots first. Walk each validated page chain in order and reject version gaps, repeats inside a chain and conflicts.
 - [ ] Treat recognized corrupt or incomplete newer writes as recovery issues. Avoid silently returning an older value. If a damaged identity cannot be trusted, mark the snapshot incomplete.
-- [ ] Publish a new snapshot after durable append and verification. Reconcile uncertain outcomes by scanning for the expected frame before allowing another mutation.
+- [ ] Publish a new snapshot after durable append and verification. Reconcile uncertain outcomes by comparing the expected prefix and newly appended records before allowing another mutation.
 
 ## Worked case
 
@@ -35,7 +35,7 @@ Updating id 1 from age 21 to 22 creates version 2. A later tombstone at version 
 
 ## Deterministic checks
 
-- Rebuild all permutations of a three-version history and duplicates. Confirm the same result for each.
+- Rebuild shuffled page arrivals and duplicate page revisions containing three versions. Confirm the same result for each.
 - Inject a crash after append but before publication. Verify recovery finds the new version exactly once.
 - Attempt two queued updates. Verify consecutive versions and unchanged primary keys. Check conflicting versions fail explicitly.
 

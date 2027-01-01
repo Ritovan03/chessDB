@@ -8,8 +8,8 @@ flowchart TD
     B --> C[02 Serialization]
     C --> D[03 Move codec]
     D --> E[04 Safety and PGN]
-    E --> F[05 Frames]
-    F --> G[06 Storage]
+    E --> F[05 Multiple records per game]
+    F --> G[06 Page extension and rollover]
     G --> H[07 Catalog]
     H --> I[08 SQL]
     I --> J[09 History]
@@ -23,6 +23,8 @@ flowchart TD
     P --> Q
     Q --> R[17 Release]
 ```
+
+Phase 04 proves continuation from the actual board. Phase 05 decodes multiple operations per game. Phase 06 makes whole-record rollover durable before any SQL work. Phase 13 handles payloads that exceed even a fresh page.
 
 The diagram shows immediate predecessors. The frame also directly depends on the serializer. After the local demo the Lichess assessment and large-record work can proceed independently.
 

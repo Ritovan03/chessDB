@@ -8,7 +8,7 @@ The inspector must explain a selected SQL value even when its key is hidden or a
 
 ## Decision
 
-Record half-open bit spans at serialization and replay. Intersect spans on demand for the selected immutable version. Associate a primary key with its frame bytes.
+Scope spans by page and record ordinal. Record half-open bit spans at serialization and replay. Intersect spans on demand for the selected immutable version. Associate a primary key with its frame bytes.
 
 ## Alternatives considered
 
@@ -16,7 +16,7 @@ One move per character wastes space and fails for narrow positions. Persisted tr
 
 ## Consequences and evidence
 
-Tracing costs CPU on selection. Verify both selection directions using the actual shared move at ply 52 of the row fixture.
+Tracing costs CPU on selection. Verify both selection directions using the actual shared move at ply 111 of the [packed fixture](../examples/table-pages.md), which crosses a character boundary within the same name.
 
 ## Revisit trigger
 

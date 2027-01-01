@@ -12,9 +12,16 @@ Give the CLI and HTTP server one database engine. Storage sees PGN. Chess logic 
 type GameReference = { store: 'local' | 'lichess'; id: string }
 type StoredGame = { pgn: string; reference?: GameReference }
 interface GameStore {
-  append(pgn: string): Promise<GameReference>
   get(reference: GameReference): Promise<string>
   scan(): AsyncIterable<StoredGame>
+}
+type PageKey = { tableId: number, stream: 'data' | 'index', page: number }
+type PageWrite = { key: PageKey, pgn: string }
+interface LocalPageStore extends GameStore {
+  commit(expectedTail: StoredGame | null, pages: PageWrite[]): Promise<GameReference[]>
+}
+interface PagePublisher {
+  publish(page: PageWrite): Promise<GameReference>
 }
 ```
 
@@ -25,7 +32,7 @@ flowchart LR
 
 ## Implementation sequence
 
-- [ ] Define the boundaries and structured errors in the owning modules. Compose them once per selected database at process startup.
+- [ ] Define the page planner under `src/records/framing/`. Keep the move search under `src/codec/`. A commit extends the expected active page or creates a consecutive set of new pages. Compose them once per selected database at process startup.
 - [ ] Give each engine a single writer queue and an immutable current read snapshot. Capture a snapshot per statement.
 - [ ] Use a memory store in tests that accepts PGN only. Retain scan results without stable IDs as snapshot-local references.
 - [ ] Separate prefix recognition from complete frame validation. Make derived metadata, cached PGNs and traces disposable.
@@ -37,7 +44,7 @@ An INSERT enters through the CLI today and HTTP later. Both callers await the sa
 
 ## Deterministic checks
 
-- Exercise store append, scan and retrieval through a shared contract test.
+- Exercise shared scan and retrieval. Separately test conditional local extension, stale-writer rejection and explicit remote snapshot publication.
 - Run the codec with no account or filesystem. Check that engine imports never reach React, Fastify or the CLI.
 
 ## Exit criteria

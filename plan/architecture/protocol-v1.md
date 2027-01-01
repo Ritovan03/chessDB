@@ -1,8 +1,8 @@
-# LDB1 · Proposed wire format
+# LDB1 · Standalone fixtures and byte previews
 
 [Roadmap](../README.md) · [Serialization](../02-binary-serialization.md) · [Framing](../05-record-framing-and-integrity.md)
 
-This is the shared implementation target. The [three worked games](../examples/hello-world-roundtrip.md) exercise the single-frame format. Multipart and compression extensions still require implementation tests. Preserve deployed readers if later formats change.
+For new table writes use [LDB2](protocol-v2.md). LDB1 preserves the original one-record examples and preview decoder. LDB2 reuses the byte, payload and chess conventions below while defining its own header, checksums and stopping rule. The [three worked games](../examples/hello-world-roundtrip.md) exercise the single-frame format. Multipart and compression extensions still require implementation tests. Preserve deployed readers if later formats change.
 
 ## Byte conventions
 

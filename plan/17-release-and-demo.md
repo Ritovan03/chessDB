@@ -25,7 +25,7 @@ flowchart LR
 ## Implementation sequence
 
 - [ ] Publish tested setup instructions, dependency versions, supported SQL and protocol details in the existing docs and examples directories. Keep synthetic demo inputs separate from generated databases.
-- [ ] Start with a new local namespace. Run the acceptance SQL script and inspect a field before updating the row. Export both the catalog and the selected row for independent replay.
+- [ ] Start with a new local namespace. Run the acceptance SQL script and inspect a field before updating the row. Export the complete page chain including the schema and selected row. Inspect both boundaries in a shared PGN.
 - [ ] Show history and logical deletion. Reopen using only the final games directory with all derived state removed. Compare schema, current rows and versions.
 - [ ] Attach verification results, benchmark methodology and known limitations. Record the Lichess experiment separately, including a disabled or untried result when applicable.
 - [ ] Update milestone evidence only after reproducing the walkthrough in a fresh checkout. Identify the exact protocol version used to generate each released fixture.
@@ -36,6 +36,7 @@ Before mutations the age-21 query returns Ritovan and Bob. After updating id 1 a
 
 ## Deterministic checks
 
+- Run the [two-page fixture](examples/table-pages.md) to demonstrate three INSERTs on one game, promotion across a record boundary and rollover for an UPDATE. Use actual measured ranges in a fresh namespace.
 - Run the complete demo twice with distinct clean directories. Compare logical results and trace ranges.
 - Open the exported games after removing metadata and verify the recovered row against the catalog.
 - Check every documentation link and command from a fresh clone. Exercise local startup with no network or token.

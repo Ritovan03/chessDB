@@ -2,17 +2,29 @@
 
 [Roadmap](../README.md) · [Write path](../architecture/write-path.md)
 
-Use the [fixture catalog](database-reconstruction.md) with table ID 42. A fresh database normally allocates ID 1 first, producing different moves. The example assumes a single uncompressed game and row version 1.
+Use the [fixture catalog](database-reconstruction.md) with table ID 42. A fresh database normally allocates ID 1 first, producing different moves. Use raw row version 1 and the [growing table game](table-pages.md).
 
 ```sql
 INSERT INTO users (id, name, age) VALUES (1, 'Ritovan', 21);
 ```
 
 1. Bind the three identifiers and check the primary key is available inside the writer queue.
-2. Copy id into the header. Serialize name and age in schema order.
-3. Frame and checksum the payload. Encode each successive group of bits from the resulting position.
-4. Parse the PGN in a fresh chess instance. Require all 30 bytes to match, then append the verified game.
-5. Publish the locator under `(42, 1, 1)`. Return one affected row.
+2. Copy id to the row header. Serialize name and age in schema order. Build body `020001010100010c 075269746f76616e00000015`.
+3. Resume the board after ply 87 and the running CRC after the catalog. The row's checksum is `9e1f552a`. Append plies 88–134 without changing any earlier UCI choice.
+4. Verify the complete page in a fresh instance, then atomically replace the local file. Store the derived mapping `(42, 1, 1) → page 1, record 2, plies 88–134`.
+5. Continue with Alice from ply 135. The first row remains addressable by its original range. The page acquires a new revision.
+
+| Record-local bits | Contents | Inclusive plies |
+|---|---|---|
+| [0,64) | Header, including id at [24,32) | 88–103 |
+| [64,72) | Name length | 104–105 |
+| [72,128) | Ritovan | 106–118 |
+| [128,160) | Age 21 | 119–126 |
+| [160,192) | Running CRC | 127–134 |
+
+## Standalone LDB1 compatibility example
+
+This earlier format starts the row on a fresh board. Use it only to exercise the original decoder. Its offsets differ from the page above.
 
 | Frame bits | Hex | Meaning |
 |---|---|---|

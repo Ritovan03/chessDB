@@ -1,6 +1,6 @@
 # ADR-003 · Pack a continuous stream across plies
 
-[Decision index](README.md) · Proposed for v1 · [Technical reference](../architecture/protocol-v1.md)
+[Decision index](README.md) · Proposed for v1 · [Technical reference](../architecture/protocol-v2.md)
 
 ## Context
 
@@ -16,7 +16,7 @@ A fixed width fails in sparse positions. More elaborate range coding complicates
 
 ## Consequences and evidence
 
-The last choice may need zero padding. Test boundary-spanning fields and forced choices. A failed search must yield a capacity error.
+The last choice of each record may need zero padding. Discard it at that boundary and preserve the board for the next ply. Test boundary-spanning fields and forced choices. A failed search must yield a capacity error.
 
 ## Revisit trigger
 

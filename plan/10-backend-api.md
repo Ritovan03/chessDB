@@ -23,18 +23,19 @@ flowchart LR
 
 - [ ] Add `src/api/` for Fastify routes and Zod schemas. Compose the server with the engine created at startup. Keep CLI commands usable without HTTP.
 - [ ] Mount the versioned routes from the API contract. Restrict the listening address to loopback and use a same-origin Vite development proxy. Validate host and browser origin on mutations.
-- [ ] Pass validated SQL directly to the shared executor. Include logical provenance per result row. Load history, PGN and trace details only when requested.
+- [ ] Pass validated SQL directly to the shared executor. Include logical provenance per result row. Load ordered page spans, headers, frame boundaries and trace details on demand. Validate page and record identity together.
 - [ ] Bound request size, row counts and replay work. Return a structured error for truncated or oversized requests. Never retry an uncertain write at the HTTP layer.
 - [ ] Use a single active storage namespace per process. Publish scan state through status and rebuild endpoints. Redact credentials and submitted data from logs.
 
 ## Worked case
 
-An editor requests a filtered projection. Its response includes the hidden key and version. A subsequent trace request for that version must replay the same game even if another query has updated the row.
+An editor requests a filtered projection. Its response includes the hidden key and version. A subsequent trace request for that version must replay the same record range in its page even if another query has updated the row.
 
 ## Deterministic checks
 
 - Use Fastify injection with a temporary store. Check valid and invalid requests, host/origin rejection, missing records, body limits and status codes.
 - Assert preview encode/decode leaves the store unchanged and ordinary queries omit trace arrays.
+- Check multiple rows sharing one locator, a stale page revision, a record spanning games and a historical trace after rollover.
 - Simulate an interrupted append and verify the error reports uncertain status without issuing a second append.
 
 ## Exit criteria

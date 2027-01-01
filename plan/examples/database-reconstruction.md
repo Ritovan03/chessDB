@@ -2,6 +2,8 @@
 
 [Roadmap](../README.md) · [Storage model](../architecture/storage-model.md)
 
+For new writes the [LDB2 games](table-pages.md) store the catalog and three INSERTs together on page 1. The catalog payload below stays identical across formats.
+
 Use a namespace with the following table assigned ID 42. The assigned ID is a fixture input. The SQL grammar does not expose it.
 
 ```sql
@@ -10,7 +12,7 @@ CREATE TABLE users (id INT PRIMARY KEY, name TEXT, age INT);
 
 The catalog body begins with `05 7573657273` for users, then `03 00` for three columns and primary-key ordinal zero. The columns are `02 6964 01` for id, `04 6e616d65 02` for name and `03 616765 01` for age.
 
-### Reference frame and movetext
+## Standalone LDB1 reference for compatibility
 
 41 bytes · 77 plies · 3 padding bits
 
@@ -32,10 +34,8 @@ This header-free mainline was generated and replayed locally with chess.js 1.4.0
 
 ## Rebuild exercise
 
-1. Place this game and the [row game](insert-end-to-end.md) in a new test store under arbitrary filenames. Include a normal unrelated chess game.
-2. Discard every cache and scan the row before the catalog. Identify candidates from the initial moves. Validate CRCs and keep the row pending.
-3. Resolve table 42, apply schema 1 and deserialize row 1. The expected live row is `(1, 'Ritovan', 21)`. Repeat the scan in reverse order.
-4. Duplicate the row game under another name. Count one logical row. Remove the catalog in a separate test copy and expect an orphan error.
-5. Add the later [version events](update-and-delete.md) and verify the older age is absent from current results.
-
-These two games reconstruct one row. The three-row query demo also needs the two additional INSERTs.
+1. Start with the [LDB2 pages](table-pages.md) under arbitrary filenames and an unrelated game. Discard caches. Receive page 2 first, verify both records and hold them until page 1 arrives.
+2. Decode page 1 through ply 87. Read the table name, key ordinal and column codes. Continue on the same board through three checked row records ending at plies 134, 182 and 239.
+3. Verify the link from page 2 to the CRC at ply 239. Apply the UPDATE and DELETE. Resolve id 1 at version 2, id 2 as deleted, and id 3 at version 1.
+4. Repeat with duplicate exports and shorter, valid prefix snapshots. Count two canonical pages and six records. Remove page 1 in a separate test copy and expect a missing predecessor.
+5. Decode the standalone LDB1 schema above in isolation. Compare its typed schema to the first LDB2 event. Keep the two formats separate during writable discovery.

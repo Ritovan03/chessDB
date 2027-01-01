@@ -6,9 +6,32 @@ A ply is one move by one player. For each board the eligible list is sorted agai
 
 ## Starting from the initial board
 
-The first sorted white moves are `a2a3`, `a2a4`, `b1a3`, `b1c3`, `b2b3`. There are 20 choices. Index 4 consumes `0100`. After `b3`, Black's index 12 consumes `1100` via `f7f5`. The two plies encode hex `4c`, the L in LDB1.
+The first sorted white moves are `a2a3`, `a2a4`, `b1a3`, `b1c3`, `b2b3`. There are 20 choices. Index 4 consumes `0100`. After `b3`, Black's index 12 consumes `1100` via `f7f5`. The two plies encode hex `4c`, the L shared by LDB1 and LDB2.
 
-## Actual trace for the sample row
+## Trace inside a growing game
+
+The [packed example](table-pages.md) uses this slice of page 1. The first segment includes the page prefix. At ply 88 the bit cursor starts over at zero while Black continues from White's position. Each interval excludes its end and counts only data bits.
+
+| Record | Ply | SAN | Eligible choices | Bits | Local interval | Padding |
+|---:|---:|---|---:|---|---|---:|
+| 1 | 86 | Ne7 | 33 | `11100` | [353,358) | 0 |
+| 1 | 87 | c4 | 21 | `0100` | [358,360) | 2 |
+| 2 | 88 | b1=B+ | 31 | `0000` | [0,4) | 0 |
+| 2 | 89 | Kc1 | 4 | `00` | [4,6) | 0 |
+| 2 | 105 | Nc3 | 22 | `0111` | [68,72) | 0 |
+| 2 | 106 | Bc6 | 28 | `0101` | [72,76) | 0 |
+| 2 | 107 | Kxb1 | 24 | `0010` | [76,80) | 0 |
+| 2 | 110 | Bd7 | 32 | `01110` | [88,93) | 0 |
+| 2 | 111 | Nf4 | 21 | `1000` | [93,97) | 0 |
+| 2 | 118 | Kd7 | 34 | `01110` | [123,128) | 0 |
+| 2 | 119 | Kb2 | 17 | `0000` | [128,132) | 0 |
+| 2 | 126 | Kd7 | 23 | `0101` | [156,160) | 0 |
+| 2 | 127 | Bg2 | 17 | `1001` | [160,164) | 0 |
+| 2 | 134 | Ke7 | 19 | `1010` | [188,192) | 0 |
+
+For the name Ritovan, plies 106 and 107 give `0101` and `0010`, or `52` in hex, the letter R. Ply 111 crosses from t into o. The end of one field and the start of the next may likewise share a choice. At a **record** boundary the final choice is padded instead, so another INSERT never changes an existing move.
+
+## Standalone LDB1 trace
 
 Use the [stored row](insert-end-to-end.md). The following positions show where alignment changes. Intervals in this table include any padded choice bits at the end.
 

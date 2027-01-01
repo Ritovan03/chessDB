@@ -40,8 +40,8 @@ With `id=1`, `name='Ritovan'` and `age=21`, payload hex is `075269746f76616e0000
 
 ## Exit criteria
 
-Serialization and decoding yield identical values and spans. The row vector occupies exactly 12 payload bytes. Framing can now attach absolute offsets.
+Serialization and decoding yield identical values and spans. The row vector occupies exactly 12 payload bytes. Framing can now attach record-relative offsets. Keep page and record ordinal alongside them so offsets never overlap an adjacent record.
 
-**References** [protocol v1](architecture/protocol-v1.md) · [insert end to end](examples/insert-end-to-end.md)
+**References** [LDB2 protocol](architecture/protocol-v2.md) · [insert end to end](examples/insert-end-to-end.md)
 
 Next guide → [03-bitstream-and-move-codec](03-bitstream-and-move-codec.md)

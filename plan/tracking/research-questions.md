@@ -2,12 +2,14 @@
 
 [Roadmap](../README.md) · [Risk register](risk-register.md)
 
-The three embedded PGN examples establish local feasibility for those inputs. The following questions remain open. Capture date, commit, dependencies, input seed, environment, result and resulting decision for each experiment.
+The [table 42](../examples/table-pages.md) and [Students](../examples/students.md) games demonstrate local packing for those inputs. Three earlier LDB1 samples cover the standalone format. The following questions remain open. Capture date, commit, dependencies, input seed, environment, result and resulting decision for each experiment.
 
 ## Offline experiments
 
 | Question | Procedure | Decision |
 |---|---|---|
+| How many writes share a page? | Vary row size, table ID, insert order and update frequency | Measure utilization and rollover causes, including board safety and search budget |
+| Does reopening preserve exactly the same moves? | Stop after each record, rebuild without caches, then continue | Require identical prefixes and the same deterministic suffix as uninterrupted replay |
 | How much fits safely? | Generate seeded bytes under 80, 160 and 240 ply limits, measure net payload, width distribution and search failures | Publish measured ranges by workload |
 | Does backtracking help? | Replay identical inputs with lowest-index choices and bounded alternatives | Compare success, latency and reproducibility before freezing budgets |
 | When is compression useful? | Compare complete raw and zlib plans with part headers included | Keep exact provenance by default. Prefer compression only when enabled and smaller |
@@ -20,8 +22,8 @@ The three embedded PGN examples establish local feasibility for those inputs. Th
 Review [the official API](https://lichess.org/api), [API guidance](https://lichess.org/page/api-tips), [terms](https://lichess.org/terms-of-service) and [public visibility notice](https://lichess.org/paste) before enabling any live experiment. Keep the token on the server. Use synthetic games only. Default to mock responses.
 
 1. Determine whether the intended research use is acceptable. Keep the adapter disabled if unresolved. Record account access requirements and observed service constraints.
-2. In an opt-in test import one short unfinished synthetic game. Record acceptance, returned ID and normalized result. Compare exported UCI moves and bytes. Stop on divergence.
-3. Search a fresh authenticated export for that exact frame. Record response framing and any missing identifiers. A single success demonstrates the tested case only.
+2. In an opt-in test import one synthetic game containing multiple small records. Record acceptance, returned ID and normalized result. Compare exported UCI moves and bytes. Stop on divergence.
+3. Search a fresh authenticated export for every record in that page, including its last checksum. Record response framing and any missing identifiers. A single success demonstrates the tested case only.
 4. Investigate duplicate handling and length constraints with official documentation, mock cases and existing samples first. Any additional live experiment requires deliberate selection. Avoid automated limit probing.
 5. Classify each question as verified for the tested sample, limited, untried or blocked. Keep the local release independent of remote availability.
 

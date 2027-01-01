@@ -2,7 +2,7 @@
 
 [Roadmap](../README.md) · [Move codec](../03-bitstream-and-move-codec.md)
 
-First run the phase 03 raw codec with the known length of 88 bits. After framing lands, use the self-describing preview below. The two tests encode different byte sequences.
+First run the phase 03 raw codec with the known length of 88 bits. After framing lands, use the self-describing preview below. The two tests encode different byte sequences. For stored tables, test [LDB2 page replay](table-pages.md) separately. A legal next record is allowed there.
 
 | Region | Bytes | Interpretation |
 |---|---|---|

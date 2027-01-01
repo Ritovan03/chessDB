@@ -25,21 +25,23 @@ flowchart LR
 - [ ] Write SAN with correct disambiguation, promotions, check suffixes, move numbers and unfinished result *. Use generic matching tags when emitting a full PGN.
 - [ ] Parse the mainline again in a fresh chess instance. Reconstruct candidates from the initial board and compare bytes. Reject variant or position overrides and illegal movetext.
 - [ ] Report a capacity error with ply count and consumed bits when search is exhausted. Discard partial games.
+- [ ] Resume at any verified boundary, including after White gives check. Replay the full earlier history. Treat its endpoint as the undo limit. Count earlier plies against the page ceiling.
+- [ ] Replace the final result marker when rendering a longer mainline. Reparse the complete candidate, verify prefix identity and emit exactly one terminal `*`.
 
 ## Worked case
 
-The example row includes `25... a1=B`. Replay must recover `a2a1b` including the promotion suffix. A forced move leaves the cursor in place while changing the next position.
+In the [shared game](examples/table-pages.md) the catalog ends on White's ply 87. Black opens the first row with `44... b1=B+` (`b2b1b`). White must answer check on ply 89. A forced move leaves the cursor in place while changing the next position.
 
 ## Deterministic checks
 
 - Use fixtures for castling, en passant, promotion, check, repetition, insufficient material, checkmate, stalemate and the fifty-move rule.
-- Inject a dead end with a viable alternate and verify rollback. Bound a sequence of zero-capacity choices.
+- Inject a dead end with a viable alternate and verify rollback. Bound a sequence of zero-capacity choices. Force failed extension, compare the old UCI prefix and confirm the next attempt starts on a new board.
 - Replay after removing headers, comments and annotations. Reject an illegal mainline.
 
 ## Exit criteria
 
 Every successfully produced game replays legally with identical data. The bound prevents infinite work on adversarial input. The next phase supplies the stopping length.
 
-**References** [protocol v1](architecture/protocol-v1.md) · [hello world roundtrip](examples/hello-world-roundtrip.md)
+**References** [LDB2 protocol](architecture/protocol-v2.md) · [hello world roundtrip](examples/hello-world-roundtrip.md)
 
 Next guide → [05-record-framing-and-integrity](05-record-framing-and-integrity.md)

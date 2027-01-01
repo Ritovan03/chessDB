@@ -4,11 +4,11 @@
 
 ## Context
 
-A game import provides a new physical locator. Existing chronological order may change during export.
+Changing an early move changes the position for every later move. Import order can also change on export.
 
 ## Decision
 
-Write a complete successor on UPDATE and an empty successor tombstone on DELETE. Resolve by namespace, table ID, primary key and version under a single writer.
+Write a complete successor on UPDATE and an empty successor tombstone on DELETE. Extend only the active page's move suffix. Resolve by namespace, table ID, primary key and version under a single writer.
 
 ## Alternatives considered
 

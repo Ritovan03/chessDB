@@ -14,6 +14,10 @@ Use node-sql-parser in MySQL mode as a syntax frontend. Translate only the follo
 | DROP TABLE | One active table name | Table drop event |
 | CREATE INDEX | Phase 14, one named secondary index on one non-key column | Sorted index snapshot |
 
+## How statements use turns
+
+CREATE opens the first page for a table. The next successful INSERT, UPDATE or DELETE extends that game from its current board. DROP appends the last event. When a complete event cannot fit, follow [the rollover policy](write-path.md). CREATE INDEX uses a separate derived stream. SELECT, invalid statements and zero-row mutations consume zero plies. The [Students example](../examples/students.md) shows why a new row can start with Black.
+
 ## Binding and evaluation
 
 - Allow simple unquoted identifiers matching `[A-Za-z_][A-Za-z0-9_]*`. Fold ASCII names to lower case. Reject ambiguous, qualified or duplicate references.

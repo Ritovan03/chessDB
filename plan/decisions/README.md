@@ -14,3 +14,4 @@ These records describe proposed v1 choices. Accept each when its phase has evide
 | [ADR-006](ADR-006-local-first-development.md) | Prove the local path first |
 | [ADR-007](ADR-007-field-level-visualization.md) | Preserve field-level provenance |
 | [ADR-008](ADR-008-compression-and-chunking.md) | Compress optionally and chunk complete representations |
+| [ADR-009](ADR-009-table-pages.md) | Grow a table across legal turns and linked games |

@@ -1,6 +1,6 @@
 # ADR-008 · Compress optionally and chunk complete representations
 
-[Decision index](README.md) · Proposed for v1 · [Technical reference](../architecture/protocol-v1.md)
+[Decision index](README.md) · Proposed for v1 · [Technical reference](../architecture/protocol-v2.md)
 
 ## Context
 
@@ -8,7 +8,7 @@ A legal game has uncertain capacity. Compression can expand small inputs and blu
 
 ## Decision
 
-Prefer raw by default. When requested, compare total framed sizes of feasible plans. Split after compression. Preflight every game and require complete verified assembly.
+Prefer raw by default. When requested, compare total framed sizes of feasible plans. Try a complete record on the active page and then a fresh page before splitting. Split after optional per-record compression. Preflight every game and require complete verified assembly.
 
 ## Alternatives considered
 

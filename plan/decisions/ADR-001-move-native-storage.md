@@ -8,7 +8,7 @@ The database must survive renaming files and removing tags. A Lichess export may
 
 ## Decision
 
-Encode schema events, logical IDs, row bytes, versions and integrity metadata in mainline move choices. Store one frame per game. A game ID serves only as a locator.
+Encode schema events, logical IDs, row bytes, versions and integrity metadata in mainline move choices. Store a sequence of framed operations per game and link games by table and page. See [ADR-009](ADR-009-table-pages.md). A game ID serves only as a locator.
 
 ## Alternatives considered
 

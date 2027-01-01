@@ -15,6 +15,9 @@ interface Measurement {
   frameBytes: number
   plies: number
   games: number
+  records: number
+  rollovers: number
+  paddingBits: number
   elapsedMs: number
   outcome: 'ok' | 'capacity' | 'invalid'
 }
@@ -30,16 +33,17 @@ flowchart LR
 - [ ] Use the verification matrix in the acceptance checklist. Bind each command to the relevant existing Vitest or Playwright suite. Keep live requests behind separate explicit configuration.
 - [ ] Version benchmark inputs, generator seed, runtime, chess library and machine details. Use seed 42 with text, repetitive, UTF-8 and random bytes at 0, 8, 32, 64, 128 and 256 bytes.
 - [ ] Run 30 trials per workload. Compare raw and automatic compression, sample 80, 160 and 240 ply budgets and include failed attempts in the denominator.
+- [ ] Compare packing versus starting a fresh game per record on the same mutations. Report rows per page, rollovers by reason, unused plies, append replay time and how many distinct pages each query touches.
 - [ ] Run SELECT against 10, 100 and 1000 local rows. Separate cold process startup from a reused snapshot. Compare scan and index paths on identical data and validate every result.
 - [ ] Write reproducible scripts under the two benchmark directories and generated results under `benchmarks/results/`. Report median, p95, peak memory, failure rate, overhead and games per logical row.
 
 ## Worked case
 
-At four usable bits per ply, 80 plies yield 40 bytes before framing. A 14-byte header and four checksum bytes leave at most 22 payload bytes in this simplified case. Record the actual widths and padding when measuring.
+At four usable bits per ply, 80 plies yield 40 bytes before framing. A ten-byte page prefix, eight-byte record header and four-byte checksum leave at most 18 payload bytes for the first record in this simplified case. Record the actual widths and padding when measuring.
 
 ## Deterministic checks
 
-- Verify capacity accounting equals frame bits plus padding for each complete game. Check repeated seeds reproduce frame bytes and outcomes.
+- Sum eligible widths over all plies. Expect page-prefix bits plus every record's header, payload, checksum and per-record padding. Count zero-bit plies separately. Check repeated seeds reproduce frame bytes and outcomes.
 - Check benchmark summaries against hand-counted samples. Keep timings out of deterministic pass/fail tests.
 - Run verification from a fresh checkout on Linux and Windows and save minimized property-test failures as fixtures.
 

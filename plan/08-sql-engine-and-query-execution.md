@@ -24,8 +24,8 @@ flowchart LR
 
 - [ ] Use node-sql-parser with the MySQL dialect. Translate the AST into a closed internal union. Explicitly reject unimplemented clauses, extra statements and unsupported expressions before any write.
 - [ ] Resolve table and column names using the catalog. Type-check operands. Bind literal values without evaluating generated code.
-- [ ] Route CREATE to catalog creation. Bind INSERT values to the schema, check key uniqueness inside the writer queue and append version 1 for a new key.
-- [ ] Plan SELECT as a scan of the current table's logical rows, use typed predicate evaluation and project in requested order. Keep source references even when the primary key is omitted.
+- [ ] Route CREATE to catalog creation. Bind INSERT values to the schema, check key uniqueness inside the writer queue and append version 1 for a new key. Extend that table's latest game first. Return a capacity error only after a fresh-page attempt fails.
+- [ ] Plan SELECT as a scan of the current table's logical rows, use typed predicate evaluation and project in requested order. Group reads by page and replay each required game once per snapshot. Keep source references even when the primary key is omitted.
 - [ ] Expose the same engine to the CLI, supporting one statement per invocation and a persistent local data directory. Add SQL fixtures and sample statements under `examples/sql/`.
 
 ## Worked case
@@ -35,7 +35,8 @@ flowchart LR
 ## Deterministic checks
 
 - Run the three-row fixture. Expect Ritovan and Bob. Validate parentheses and AND/OR precedence against hand-computed results.
-- Try unknown names, duplicate keys, invalid types, multiple statements and unsupported joins. Assert the number of stored games stays constant on failure.
+- Try unknown names, duplicate keys, invalid types, multiple statements and unsupported joins. Compare complete saved mainlines and versions before and after each failure. A changed page can leave the game count unchanged.
+- Interleave two tables and verify independent active boards. Confirm SELECT consumes no plies.
 - Compare CLI output to direct engine output for a projection excluding the primary key and for an empty result.
 
 ## Exit criteria
