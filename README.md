@@ -61,6 +61,16 @@ A page stops at 240 plies. Each placement may search up to 4,096 candidates. The
 
 ## Open the workbench
 
+For development, start the API and web app with automatic rebuilds and restarts:
+
+```sh
+npm run dev
+```
+
+Nodemon watches `src/` and `web/`, rebuilds the project, and restarts the local server when files change.
+
+For a one-off production-style run:
+
 ```sh
 npm run build
 npm start
@@ -107,6 +117,8 @@ The HTTP routes live in [src/api/](src/api/), the board workbench in [web/](web/
 `npm run verify` runs the scaffold check, the typecheck, the offline tests, and the build. No network. Narrower runs: `verify:serialization`, `verify:codec`, `verify:pgn`, `verify:protocol`, `verify:rebuild`, `verify:sql`.
 
 After building, `npm run verify:e2e` checks the workbench with Playwright. On Linux install Chromium with `npx playwright install chromium`. For Vite development, start the API with `LICHESSDB_ORIGIN=http://127.0.0.1:5173` and run `npm run web`. See [benchmarks](benchmarks/README.md) for the measurement commands.
+
+The project configures the shadcn component registry MCP server for Codex in [`.codex/config.toml`](.codex/config.toml). Reopen the trusted project in Codex to load it.
 
 Commit subjects and pull request titles are `type(scope): short description`, at most 72 characters. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style`, `revert`. A breaking change puts `!` before the colon. Husky checks the first line. Actions checks the pull request title.
 
