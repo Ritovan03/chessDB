@@ -1,8 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
+import * as Tabs from '@radix-ui/react-tabs'
+import ArrowLeft from 'lucide-react/icons/arrow-left'
+import ArrowRight from 'lucide-react/icons/arrow-right'
+import Binary from 'lucide-react/icons/binary'
+import Braces from 'lucide-react/icons/braces'
+import FileText from 'lucide-react/icons/file-text'
+import Pause from 'lucide-react/icons/pause'
+import Play from 'lucide-react/icons/play'
 import type { Frame, Move, Page, Trace } from './api.js'
 
 const initial = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+export function ReplayBoard({ move }: { move?: Move }) {
+  const squareStyles = move ? Object.fromEntries([move.uci.slice(0, 2), move.uci.slice(2, 4)].map((square) =>
+    [square, { boxShadow: 'inset 0 0 0 3px #f2cc80', backgroundColor: '#cb94337a' }])) : {}
+  return <div className="board" aria-hidden="true">
+    <Chessboard options={{
+      position: move?.fen ?? initial, allowDragging: false, squareStyles,
+      showAnimations: false, lightSquareStyle: { backgroundColor: '#e7e7d8' },
+      darkSquareStyle: { backgroundColor: '#6b947e' },
+      lightSquareNotationStyle: { color: '#365a49' },
+      darkSquareNotationStyle: { color: '#172e25' },
+    }} />
+  </div>
+}
 export const overlap = (move: Move, range: { startBit: number; endBit: number }) =>
   Math.max(move.startBit, range.startBit) < Math.min(move.endBit, range.endBit)
 const hexBits = (move: Move) => move.width ? move.value.toString(2).padStart(move.width, '0') : ''
@@ -23,7 +45,7 @@ export function Inspector({ page, trace, column }: { page: Page; trace: Trace | 
     focused.some((field) => overlap(move, field)) || (blockSelected && overlap(move, blockSelected)))
   const [ply, setPly] = useState(first ? first.ply - 1 : verified ? verified.record.firstPly - 1 : 0)
   const [playing, setPlaying] = useState(false)
-  const [detail, setDetail] = useState<'bits' | 'bytes' | 'pgn'>('bits')
+  const [detail, setDetail] = useState('bits')
   const timeline = useRef<HTMLDivElement>(null)
   const move = moves[ply - 1]
   const frame = (move && page.records[move.ordinal - 1]) || verified?.record || page.records[0]!
@@ -59,29 +81,20 @@ export function Inspector({ page, trace, column }: { page: Page; trace: Trace | 
     return <li key={name + startBit}><span>{name}</span><code>{hexBits(move).slice(start - move.startBit, end - move.startBit)}</code><small>[{start}, {end})</small></li>
   }
   const keySpan = fields.find((field) => frame.headerSpans.some(({ field: name, startBit }) => name === 'rowId' && startBit === field.startBit))
-  const squareStyles = move ? Object.fromEntries([move.uci.slice(0, 2), move.uci.slice(2, 4)].map((square) =>
-    [square, { boxShadow: 'inset 0 0 0 3px #ffd76c', backgroundColor: '#e4b94e73' }])) : {}
-
   return <div className="inspector-grid">
     <section className="board-pane" aria-label="Board replay" tabIndex={0} onKeyDown={(event) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (event.target !== event.currentTarget || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return
       event.preventDefault()
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}>
-      <div className="board" aria-hidden="true">
-        <Chessboard options={{
-          position: move?.fen ?? initial, allowDragging: false, squareStyles,
-          showAnimations: false, lightSquareStyle: { backgroundColor: '#eddfbd' },
-          darkSquareStyle: { backgroundColor: '#7c9b88' },
-        }} />
-      </div>
+      <ReplayBoard {...(move ? { move } : {})} />
       <div className="transport">
-        <button onClick={() => step(-1)} disabled={ply === 0}>Back</button>
-        <button onClick={() => {
+        <button className="control" onClick={() => step(-1)} disabled={ply === 0}><ArrowLeft aria-hidden="true" />Back</button>
+        <button className="control" onClick={() => {
           if (playing) setPlaying(false)
           else { if (ply === moves.length) setPly(0); setPlaying(true) }
-        }}>{playing ? 'Pause' : 'Play'}</button>
-        <button onClick={() => step(1)} disabled={ply === moves.length}>Next</button>
+        }}>{playing ? <><Pause aria-hidden="true" />Pause</> : <><Play aria-hidden="true" />Play</>}</button>
+        <button className="control" onClick={() => step(1)} disabled={ply === moves.length}>Next<ArrowRight aria-hidden="true" /></button>
         <output aria-live="polite" className="move-counter">{ply} / {moves.length}</output>
       </div>
       <div className="position" data-testid="position" data-fen={move?.fen ?? initial}>
@@ -105,14 +118,15 @@ export function Inspector({ page, trace, column }: { page: Page; trace: Trace | 
           </div>
         </section>)}
       </div>
-      <nav className="detail-tabs" aria-label="Record detail">
-        <button aria-pressed={detail === 'bits'} onClick={() => setDetail('bits')}>Bits</button>
-        <button aria-pressed={detail === 'bytes'} onClick={() => setDetail('bytes')}>Frame bytes</button>
-        <button aria-pressed={detail === 'pgn'} onClick={() => setDetail('pgn')}>PGN</button>
-      </nav>
-      {detail === 'bytes' && <pre className="detail-value">{frame.hex.match(/.{1,2}/g)?.join(' ')}</pre>}
-      {detail === 'pgn' && <pre className="detail-value">{page.pgn}</pre>}
-      {detail === 'bits' && <section className="detail-value bit-detail" aria-label="Bit contributions">
+      <Tabs.Root value={detail} onValueChange={setDetail}>
+        <Tabs.List className="detail-tabs" aria-label="Record detail">
+          <Tabs.Trigger value="bits"><Binary aria-hidden="true" />Bits</Tabs.Trigger>
+          <Tabs.Trigger value="bytes"><Braces aria-hidden="true" />Frame bytes</Tabs.Trigger>
+          <Tabs.Trigger value="pgn"><FileText aria-hidden="true" />PGN</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="bytes"><pre className="detail-value">{frame.hex.match(/.{1,2}/g)?.join(' ')}</pre></Tabs.Content>
+        <Tabs.Content value="pgn"><pre className="detail-value">{page.pgn}</pre></Tabs.Content>
+        <Tabs.Content value="bits"><section className="detail-value bit-detail" aria-label="Bit contributions">
         {block && <p>Compressed payload · {verified!.record.header.payloadLength} bytes in this part · {verified!.record.header.originalLength} bytes before compression</p>}
         {move ? <>
           <p>{move.width ? <><code>{hexBits(move)}</code> · Index {move.index} · {move.eligibleMoveCount} eligible moves</> : 'Forced move · 0 bits'}</p>
@@ -127,7 +141,8 @@ export function Inspector({ page, trace, column }: { page: Page; trace: Trace | 
             {move.padding > 0 && <li><span>Padding</span><code>{'0'.repeat(move.padding)}</code></li>}
           </ul>
         </> : <p>Choose a move to inspect the bits it carries.</p>}
-      </section>}
+        </section></Tabs.Content>
+      </Tabs.Root>
     </div>
   </div>
 }

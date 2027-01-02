@@ -1,0 +1,6 @@
+{
+  "watch": ["src", "web"],
+  "ext": "ts,tsx,js,css,html",
+  "ignore": ["dist/**", "web/dist/**"],
+  "exec": "npm run build && node dist/cli/server.js"
+}
