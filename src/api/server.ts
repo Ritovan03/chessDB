@@ -230,9 +230,11 @@ export function createServer(engine: DatabaseEngine, options: {
       return reply.type('text/html; charset=utf-8').send(html)
     })
     app.get<{ Params: { file: string } }>('/assets/:file', async ({ params }, reply) => {
-      if (!/^[a-zA-Z0-9_-]+\.(?:css|js)$/.test(params.file)) missing('Asset not found')
+      const extension = /^[a-zA-Z0-9_-]+\.(css|js|woff2)$/.exec(params.file)?.[1]
+      if (!extension) missing('Asset not found')
       const asset = await readFile(new URL('assets/' + params.file, root)).catch(() => missing('Asset not found'))
-      return reply.type(params.file.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8').send(asset)
+      const types = { css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2' }
+      return reply.type(types[extension as keyof typeof types]).send(asset)
     })
   }
   return app

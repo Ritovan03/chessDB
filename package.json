@@ -11,6 +11,7 @@
     "sql": "node dist/cli/sql.js",
     "test": "vitest run --maxWorkers=2 --exclude tests/e2e/browser/**",
     "typecheck": "tsc --noEmit && npm run typecheck -w @lichessdb/web",
+    "dev": "nodemon",
     "verify:scaffold": "node scripts/verify-scaffold.mjs",
     "verify:serialization": "vitest run tests/unit/records/bytes.test.ts tests/unit/records/row.test.ts",
     "verify:bits": "vitest run tests/unit/codec/bitstream.test.ts",
@@ -41,6 +42,7 @@
     "@types/node": "22.18.0",
     "fast-check": "4.3.0",
     "husky": "9.1.7",
+    "nodemon": "^3.1.15",
     "typescript": "5.9.3",
     "vitest": "3.2.6"
   },
